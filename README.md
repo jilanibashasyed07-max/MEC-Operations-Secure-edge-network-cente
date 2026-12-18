@@ -73,6 +73,10 @@ Benchmarks compare Random, Nearest-Node and Proposed Multi-Factor strategies usi
 
 The Admin and USER dashboards use responsive Bento grids with staggered Framer Motion entry, expandable metric tiles, animated progress bars, team avatar stacks, persisted accent themes and activity calendars. The Task Allocation workspace includes a drag-and-drop Kanban board with status persistence and interactive Low/Medium/High priority pills. Status and priority changes are validated by FastAPI endpoints and respect task ownership and administrator permissions. Components respect `prefers-reduced-motion`.
 
+## Frontend design system
+
+The application uses a single CSS design system for navy text, blue/cyan accents, light surfaces, standardized card radii and shadows, consistent button/input heights, responsive metric grids and aligned chart/table containers. Lucide icons follow the functional meaning of navigation and resource types. Monitoring, node, security, task, failover and benchmark pages use Recharts for real backend or isolated experiment data, with empty states and responsive overflow handling.
+
 ## Docker
 
 ```powershell

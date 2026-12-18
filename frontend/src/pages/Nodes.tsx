@@ -1,9 +1,13 @@
-import { useEffect,useState } from "react";
+import { useEffect,useMemo,useState } from "react";
+import { Cpu, MapPin, MemoryStick, Server, Search } from "lucide-react";
+import { BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer } from "recharts";
 import { api } from "../services/api";
+import { ChartCard, EmptyState, PageHeader, StatusBadge } from "../components/DesignSystem";
 
 export default function Nodes(){
  const role=(JSON.parse(localStorage.getItem("mec_user")||"{}").role||"user").toLowerCase();
  const [nodes,setNodes]=useState<any[]>([]);
+ const [search,setSearch]=useState("");
  const [form,setForm]=useState({name:"",ip_address:"",location:"",bandwidth_mbps:1000,processing_capacity:100,cpu_capacity:8,memory_capacity_mb:16384,latitude:"",longitude:""});
  async function load(){setNodes((await api.get("/api/nodes")).data)}
  useEffect(()=>{load()},[]);
@@ -13,26 +17,47 @@ export default function Nodes(){
   if(payload.latitude==="") delete payload.latitude; else payload.latitude=Number(payload.latitude);
   if(payload.longitude==="") delete payload.longitude; else payload.longitude=Number(payload.longitude);
   await api.post("/api/nodes",payload);
-  setForm({name:"",ip_address:"",location:"",bandwidth_mbps:1000,processing_capacity:100,cpu_capacity:8,memory_capacity_mb:16384,latitude:"",longitude:""});load()
+  setForm({name:"",ip_address:"",location:"",bandwidth_mbps:1000,processing_capacity:100,cpu_capacity:8,memory_capacity_mb:16384,latitude:"",longitude:""});await load();
  }
  async function remove(id:number){await api.delete(`/api/nodes/${id}`);load()}
  async function toggle(n:any){await api.put(`/api/nodes/${n.id}`,{enabled:!n.enabled,status:!n.enabled?"Online":"Offline"});load()}
  async function edit(n:any){
-  const location=window.prompt("Node location",n.location);
-  if(location===null) return;
+  const location=window.prompt("Node location",n.location); if(location===null)return;
   const ip_address=window.prompt("IP address",n.ip_address)||n.ip_address;
   const bandwidth=Number(window.prompt("Bandwidth Mbps",String(n.bandwidth_mbps))||n.bandwidth_mbps);
   await api.put(`/api/nodes/${n.id}`,{location,ip_address,bandwidth_mbps:bandwidth});load();
  }
- return <><div className="page-title"><div><h1>Edge Nodes</h1><p>Manage and monitor simulated compute nodes</p></div></div>
- {role==="admin"&&<form className="card node-form" onSubmit={add}>{(["name","ip_address","location"] as const).map(k=><input key={k} required placeholder={k.replace("_"," ")} value={(form as any)[k]} onChange={e=>setForm({...form,[k]:e.target.value})}/>)}
- <input type="number" placeholder="Bandwidth Mbps" value={form.bandwidth_mbps} onChange={e=>setForm({...form,bandwidth_mbps:+e.target.value})}/>
- <input type="number" placeholder="CPU cores" value={form.cpu_capacity} onChange={e=>setForm({...form,cpu_capacity:+e.target.value})}/>
- <input type="number" placeholder="Memory MB" value={form.memory_capacity_mb} onChange={e=>setForm({...form,memory_capacity_mb:+e.target.value})}/>
- <input type="number" step="any" placeholder="Latitude" value={form.latitude} onChange={e=>setForm({...form,latitude:e.target.value})}/>
- <input type="number" step="any" placeholder="Longitude" value={form.longitude} onChange={e=>setForm({...form,longitude:e.target.value})}/>
- <button className="primary">Add node</button></form>}
- <div className="table card"><table><thead><tr><th>Node</th><th>Location</th><th>Status</th><th>CPU</th><th>Memory</th><th>Latency</th><th></th></tr></thead><tbody>
- {nodes.map(n=><tr key={n.id}><td><strong>{n.name}</strong><br/><small>{n.ip_address}</small></td><td>{n.location}<br/><small>{n.latitude},{n.longitude}</small></td><td><span className={`badge ${n.status==="Online"?"green":"amber"}`}>{n.status}</span></td><td>{n.cpu_utilization}% of {n.cpu_capacity} cores</td><td>{n.memory_utilization}% of {n.memory_capacity_mb} MB</td><td>{n.latency_ms} ms</td><td> {role==="admin"&&<><button className="secondary" onClick={()=>edit(n)}>Edit</button> <button className="secondary" onClick={()=>toggle(n)}>{n.enabled?"Disable":"Enable"}</button> <button className="danger" onClick={()=>remove(n.id)}>Delete</button></>}</td></tr>)}
- </tbody></table></div></>;
+ const filtered=useMemo(()=>nodes.filter(n=>`${n.name} ${n.location} ${n.ip_address}`.toLowerCase().includes(search.toLowerCase())),[nodes,search]);
+ const utilization=filtered.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization}));
+ return <>
+ <PageHeader title="Edge Nodes" description="Manage and monitor the health of simulated edge infrastructure"/>
+ {role==="admin"&&<form className="card form-grid" onSubmit={add}>
+  <label>Node name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
+  <label>IP address<input required value={form.ip_address} onChange={e=>setForm({...form,ip_address:e.target.value})}/></label>
+  <label>Location<input required value={form.location} onChange={e=>setForm({...form,location:e.target.value})}/></label>
+  <label>Bandwidth (Mbps)<input type="number" value={form.bandwidth_mbps} onChange={e=>setForm({...form,bandwidth_mbps:+e.target.value})}/></label>
+  <label>CPU cores<input type="number" value={form.cpu_capacity} onChange={e=>setForm({...form,cpu_capacity:+e.target.value})}/></label>
+  <label>Memory (MB)<input type="number" value={form.memory_capacity_mb} onChange={e=>setForm({...form,memory_capacity_mb:+e.target.value})}/></label>
+  <label>Latitude<input type="number" step="any" value={form.latitude} onChange={e=>setForm({...form,latitude:e.target.value})}/></label>
+  <label>Longitude<input type="number" step="any" value={form.longitude} onChange={e=>setForm({...form,longitude:e.target.value})}/></label>
+  <div className="form-actions"><button className="primary" type="submit">Add edge node</button></div>
+ </form>}
+ <div className="toolbar"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search nodes, location or IP"/></div></div>
+ {utilization.length>0&&<div className="chart-grid chart-grid-2">
+  <ChartCard title="CPU utilization per node" subtitle="Percentage"><ResponsiveContainer width="100%" height={250}><BarChart data={utilization}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis unit="%"/><Tooltip/><Bar dataKey="cpu" name="CPU" fill="#2563eb" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
+  <ChartCard title="Memory utilization per node" subtitle="Percentage"><ResponsiveContainer width="100%" height={250}><BarChart data={utilization}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis unit="%"/><Tooltip/><Bar dataKey="memory" name="Memory" fill="#0891b2" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
+ </div>}
+ {filtered.length===0?<EmptyState title="No edge nodes found" description="Try a different search or add a new simulated node."/>:
+ <div className="table-card card"><div className="table-scroll"><table><thead><tr><th>Node</th><th>Location</th><th>Status</th><th><Cpu size={14}/> CPU</th><th><MemoryStick size={14}/> Memory</th><th><Server size={14}/> Capacity</th><th>Actions</th></tr></thead><tbody>
+ {filtered.map(n=><tr key={n.id}>
+  <td><strong>{n.name}</strong><small>{n.ip_address}</small></td>
+  <td><span className="inline-icon"><MapPin size={14}/>{n.location}</span><small>{n.latitude},{n.longitude}</small></td>
+  <td><StatusBadge status={n.enabled?"Online":n.status}>{n.enabled?n.status:"Offline"}</StatusBadge></td>
+  <td><strong>{n.cpu_utilization}%</strong><small>{n.cpu_capacity} cores</small></td>
+  <td><strong>{n.memory_utilization}%</strong><small>{n.memory_capacity_mb} MB</small></td>
+  <td><strong>{n.bandwidth_mbps} Mbps</strong><small>{n.latency_ms} ms latency</small></td>
+  <td>{role==="admin"?<div className="row-actions"><button className="button-quiet" onClick={()=>edit(n)}>Edit</button><button className="button-quiet" onClick={()=>toggle(n)}>{n.enabled?"Disable":"Enable"}</button><button className="button-danger" onClick={()=>remove(n.id)}>Delete</button></div>:<span className="muted">Read-only</span>}</td>
+ </tr>)}
+ </tbody></table></div></div>}
+ </>;
 }

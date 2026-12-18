@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import { CalendarGrid, KanbanBoard, PriorityPill } from "../components/WorkspaceMotion";
+import { BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,PieChart,Pie,Cell } from "recharts";
+import { ChartCard, PageHeader } from "../components/DesignSystem";
 
 export default function Tasks() {
   const role = (JSON.parse(localStorage.getItem("mec_user") || "{}").role || "user").toLowerCase();
@@ -75,6 +77,16 @@ export default function Tasks() {
     await api.post(`/api/tasks/${id}/reassign`,{node_id:Number(nodeId)});
     setMessage("Task reassigned successfully."); await load();
   }
+
+  const statusDistribution=["PENDING","ASSIGNED","PROCESSING","COMPLETED","WAITING","FAILED"].map(status=>({
+    name:status,value:tasks.filter(task=>task.status===status).length,
+  })).filter(item=>item.value>0);
+  const nodeDistribution=taskDetails.reduce((items:any[],detail:any)=>{
+    const name=detail.selected_node?.name||"Unassigned";
+    const found=items.find(item=>item.name===name);
+    if(found) found.value+=1; else items.push({name,value:1});
+    return items;
+  },[]);
   async function changePriority(id:number,priority:number){
     await api.patch(`/api/tasks/${id}/priority`,{priority});
     await load();
@@ -89,7 +101,7 @@ export default function Tasks() {
   }
 
   return <>
-    <div className="page-title"><div><h1>Task Allocation</h1><p>Automatic deterministic edge-node selection</p></div></div>
+    <PageHeader title="Task Allocation" description="Automatic deterministic edge-node selection"/>
     {message&&<div className={`alert ${allocation?.status==="ASSIGNED"?"success":message.includes("successfully")?"success":"error"}`}>{message}</div>}
 
     {allocation&&<section className="card chart-card allocation-result">
@@ -120,6 +132,10 @@ export default function Tasks() {
       {eligible.map(n=><tr key={n.node_id} style={n.eligible?{}:{opacity:.65}}><td><strong>{n.name}</strong></td><td>{n.location}</td><td>{n.available_cpu} cores</td><td>{n.available_memory_mb} MB</td><td>{n.latency_ms} ms</td><td>{n.score}/100</td><td><span className={`badge ${n.eligible?"green":"red"}`}>{n.eligible?"Eligible":n.exclusion_reasons.join(", ")}</span></td></tr>)}
     </tbody></table></div>}
 
+    {tasks.length>0&&<div className="chart-grid chart-grid-2">
+      <ChartCard title="Task processing status" subtitle="Current database status"><ResponsiveContainer width="100%" height={240}><BarChart data={statusDistribution}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:10}}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="value" name="Tasks" fill="#2563eb" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
+      <ChartCard title="Task allocation distribution" subtitle="By selected edge node"><ResponsiveContainer width="100%" height={240}><PieChart><Pie data={nodeDistribution} dataKey="value" nameKey="name" innerRadius={55} outerRadius={82} paddingAngle={3}>{nodeDistribution.map((_,i)=><Cell key={i} fill={["#2563eb","#06b6d4","#10b981","#f59e0b","#ef4444"][i%5]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></ChartCard>
+    </div>}
     <div className="workspace-section">
       <section className="card chart-card">
         <h2>Task workspace</h2>

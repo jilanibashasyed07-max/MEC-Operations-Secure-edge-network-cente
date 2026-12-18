@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, Link, useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
-import { Activity, Bot, Boxes, ChartNoAxesCombined, LogOut, RadioTower, ShieldCheck, UserRound, FileChartColumn, Users, Settings, RefreshCw, FlaskConical, Gauge } from "lucide-react";
+import { LayoutDashboard, Network, Activity, Sparkles, Server, LogOut, ShieldCheck, UserRound, FileText, Users, Settings, RefreshCw, SlidersHorizontal, ChartBar, ChartNoAxesCombined } from "lucide-react";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -20,29 +20,29 @@ import WhatIfSimulator from "./pages/WhatIfSimulator";
 import PerformanceBenchmark from "./pages/PerformanceBenchmark";
 
 const adminNav = [
-  ["/admin/dashboard", "Admin Dashboard", Activity],
-  ["/admin/nodes", "Edge Nodes", RadioTower],
-  ["/admin/tasks", "Manage Tasks", Boxes],
+  ["/admin/dashboard", "Admin Dashboard", LayoutDashboard],
+  ["/admin/nodes", "Edge Nodes", Server],
+  ["/admin/tasks", "Manage Tasks", Network],
   ["/admin/monitoring", "Network Metrics", ChartNoAxesCombined],
   ["/admin/security", "Security & Incidents", ShieldCheck],
-  ["/admin/assistant", "Gemini Analysis", Bot],
-  ["/admin/reports", "Global Reports", FileChartColumn],
+  ["/admin/assistant", "Gemini Analysis", Sparkles],
+  ["/admin/reports", "Global Reports", FileText],
   ["/admin/users", "User Management", Users],
   ["/admin/settings", "System Settings", Settings],
   ["/admin/audit", "Audit Logs", ShieldCheck],
   ["/admin/failover", "Failover Management", RefreshCw],
-  ["/admin/simulator", "What-If Simulator", FlaskConical],
-  ["/admin/benchmark", "Performance Benchmark", Gauge],
+  ["/admin/simulator", "What-If Simulator", SlidersHorizontal],
+  ["/admin/benchmark", "Performance Benchmark", ChartBar],
 ];
 
 const userNav = [
-  ["/user/dashboard", "My Dashboard", Activity],
-  ["/user/nodes", "Edge Nodes", RadioTower],
-  ["/user/tasks", "My Tasks", Boxes],
+  ["/user/dashboard", "My Dashboard", LayoutDashboard],
+  ["/user/nodes", "Edge Nodes", Server],
+  ["/user/tasks", "My Tasks", Network],
   ["/user/monitoring", "Network Performance", ChartNoAxesCombined],
   ["/user/security", "Notifications", ShieldCheck],
-  ["/user/assistant", "AI Assistant", Bot],
-  ["/user/reports", "My Reports", FileChartColumn],
+  ["/user/assistant", "AI Assistant", Sparkles],
+  ["/user/reports", "My Reports", FileText],
   ["/user/failover", "My Failovers", RefreshCw],
 ];
 
@@ -55,7 +55,7 @@ function Layout({role}: {role:"admin"|"user"}) {
   function logout(){localStorage.removeItem("mec_token");localStorage.removeItem("mec_user");navigate("/login");}
   return <div className="app-shell">
     <aside className={menu?"sidebar open":"sidebar"}>
-      <div className="brand"><RadioTower/><div><strong>MEC</strong><span>{role==="admin"?"Administrator":"Operator"}</span></div></div>
+      <div className="brand"><Server/><div><strong>MEC</strong><span>{role==="admin"?"Administrator":"Operator"}</span></div></div>
       <nav>{nav.map(([path,label,Icon]:any)=><Link key={path} to={path} className={location.pathname===path?"active":""}><Icon size={18}/>{label}</Link>)}</nav>
       <div className="side-footer"><Link to={role==="admin"?"/admin/profile":"/user/profile"}><UserRound size={18}/><span>{user.name||"Operator"}</span></Link><button onClick={logout} title="Logout"><LogOut size={18}/></button></div>
     </aside>
