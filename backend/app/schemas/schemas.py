@@ -1,0 +1,125 @@
+from datetime import datetime
+from typing import Optional
+from pydantic import BaseModel, EmailStr, Field
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: "UserOut"
+
+
+class UserCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserOut(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    role: str
+    is_active: bool
+    model_config = {"from_attributes": True}
+
+
+class Login(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class NodeCreate(BaseModel):
+    name: str
+    ip_address: str
+    location: str
+    bandwidth_mbps: float = Field(gt=0)
+    processing_capacity: float = Field(gt=0)
+    enabled: bool = True
+
+
+class NodeUpdate(BaseModel):
+    name: Optional[str] = None
+    ip_address: Optional[str] = None
+    location: Optional[str] = None
+    bandwidth_mbps: Optional[float] = None
+    processing_capacity: Optional[float] = None
+    status: Optional[str] = None
+    enabled: Optional[bool] = None
+
+
+class NodeOut(BaseModel):
+    id: int
+    name: str
+    ip_address: str
+    location: str
+    cpu_utilization: float
+    memory_utilization: float
+    bandwidth_mbps: float
+    latency_ms: float
+    processing_capacity: float
+    status: str
+    enabled: bool
+    model_config = {"from_attributes": True}
+
+
+class TaskCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    task_type: str = "compute"
+    priority: int = Field(default=2, ge=1, le=5)
+    required_cpu: float = Field(gt=0, le=100)
+    required_memory: float = Field(gt=0, le=100)
+    required_bandwidth: float = Field(gt=0)
+
+
+class TaskOut(BaseModel):
+    id: int
+    title: str
+    task_type: str
+    priority: int
+    required_cpu: float
+    required_memory: float
+    required_bandwidth: float
+    status: str
+    created_at: datetime
+    model_config = {"from_attributes": True}
+
+
+class AllocationOut(BaseModel):
+    id: int
+    task_id: int
+    node_id: Optional[int]
+    score: float
+    estimated_latency: float
+    reason: str
+    status: str
+    created_at: datetime
+    model_config = {"from_attributes": True}
+
+
+class BlockIP(BaseModel):
+    ip_address: str
+    reason: str = "Suspicious activity"
+
+
+class AIRequest(BaseModel):
+    prompt: str = Field(min_length=2, max_length=2000)
+    report_type: str = "network-analysis"
+
+
+class ProfileUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+
+
+class PasswordUpdate(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class RoleUpdate(BaseModel):
+    role: str = Field(pattern="^(admin|user)$")
+
+
+class SettingUpdate(BaseModel):
+    key: str = Field(min_length=1, max_length=100)
+    value: str = Field(max_length=2000)

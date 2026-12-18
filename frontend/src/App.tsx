@@ -1,0 +1,96 @@
+import { Navigate, Route, Routes, Link, useNavigate, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Activity, Bot, Boxes, ChartNoAxesCombined, LogOut, RadioTower, ShieldCheck, UserRound, FileChartColumn, Users, Settings } from "lucide-react";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import UserDashboard from "./pages/UserDashboard";
+import Nodes from "./pages/Nodes";
+import Tasks from "./pages/Tasks";
+import Monitoring from "./pages/Monitoring";
+import Security from "./pages/Security";
+import Assistant from "./pages/Assistant";
+import Reports from "./pages/Reports";
+import Profile from "./pages/Profile";
+import AdminUsers from "./pages/AdminUsers";
+import AdminSettings from "./pages/AdminSettings";
+import AdminAudit from "./pages/AdminAudit";
+
+const adminNav = [
+  ["/admin/dashboard", "Admin Dashboard", Activity],
+  ["/admin/nodes", "Edge Nodes", RadioTower],
+  ["/admin/tasks", "Manage Tasks", Boxes],
+  ["/admin/monitoring", "Network Metrics", ChartNoAxesCombined],
+  ["/admin/security", "Security & Incidents", ShieldCheck],
+  ["/admin/assistant", "Gemini Analysis", Bot],
+  ["/admin/reports", "Global Reports", FileChartColumn],
+  ["/admin/users", "User Management", Users],
+  ["/admin/settings", "System Settings", Settings],
+  ["/admin/audit", "Audit Logs", ShieldCheck],
+];
+
+const userNav = [
+  ["/user/dashboard", "My Dashboard", Activity],
+  ["/user/nodes", "Edge Nodes", RadioTower],
+  ["/user/tasks", "My Tasks", Boxes],
+  ["/user/monitoring", "Network Performance", ChartNoAxesCombined],
+  ["/user/security", "Notifications", ShieldCheck],
+  ["/user/assistant", "AI Assistant", Bot],
+  ["/user/reports", "My Reports", FileChartColumn],
+];
+
+function Layout({role}: {role:"admin"|"user"}) {
+  const navigate=useNavigate();
+  const location=useLocation();
+  const [menu,setMenu]=useState(false);
+  const user=JSON.parse(localStorage.getItem("mec_user")||"{}");
+  const nav=role==="admin"?adminNav:userNav;
+  function logout(){localStorage.removeItem("mec_token");localStorage.removeItem("mec_user");navigate("/login");}
+  return <div className="app-shell">
+    <aside className={menu?"sidebar open":"sidebar"}>
+      <div className="brand"><RadioTower/><div><strong>MEC</strong><span>{role==="admin"?"Administrator":"Operator"}</span></div></div>
+      <nav>{nav.map(([path,label,Icon]:any)=><Link key={path} to={path} className={location.pathname===path?"active":""}><Icon size={18}/>{label}</Link>)}</nav>
+      <div className="side-footer"><Link to={role==="admin"?"/admin/profile":"/user/profile"}><UserRound size={18}/><span>{user.name||"Operator"}</span></Link><button onClick={logout} title="Logout"><LogOut size={18}/></button></div>
+    </aside>
+    <main><header><button className="menu" onClick={()=>setMenu(!menu)}>☰</button><div><span className="live-dot"></span> Simulated live system</div></header>
+      <div className="content"><Routes>
+        {role==="admin"?<>
+          <Route path="/admin/dashboard" element={<Dashboard/>}/>
+          <Route path="/admin/nodes" element={<Nodes/>}/>
+          <Route path="/admin/tasks" element={<Tasks/>}/>
+          <Route path="/admin/monitoring" element={<Monitoring/>}/>
+          <Route path="/admin/security" element={<Security/>}/>
+          <Route path="/admin/assistant" element={<Assistant/>}/>
+          <Route path="/admin/reports" element={<Reports/>}/>
+          <Route path="/admin/users" element={<AdminUsers/>}/>
+          <Route path="/admin/settings" element={<AdminSettings/>}/>
+          <Route path="/admin/audit" element={<AdminAudit/>}/>
+          <Route path="/admin/profile" element={<Profile/>}/>
+          <Route path="/admin/*" element={<Navigate to="/admin/dashboard"/>}/>
+        </>:<>
+          <Route path="/user/dashboard" element={<UserDashboard/>}/>
+          <Route path="/user/nodes" element={<Nodes/>}/>
+          <Route path="/user/tasks" element={<Tasks/>}/>
+          <Route path="/user/monitoring" element={<Monitoring/>}/>
+          <Route path="/user/security" element={<Security/>}/>
+          <Route path="/user/assistant" element={<Assistant/>}/>
+          <Route path="/user/reports" element={<Reports/>}/>
+          <Route path="/user/profile" element={<Profile/>}/>
+          <Route path="/user/*" element={<Navigate to="/user/dashboard"/>}/>
+          <Route path="/admin/*" element={<div className="card"><h1>Access denied</h1><p>You do not have permission to access administrator pages.</p></div>}/>
+        </>}
+      </Routes></div>
+    </main>
+  </div>;
+}
+
+export default function App(){
+  const token=localStorage.getItem("mec_token");
+  const user=JSON.parse(localStorage.getItem("mec_user")||"{}");
+  const role=(user.role||"").toLowerCase();
+  return <Routes>
+    <Route path="/login" element={<Login/>}/>
+    <Route path="/register" element={<Register/>}/>
+    <Route path="/*" element={!token?<Navigate to="/login"/>:role==="admin"?<Layout role="admin"/>:role==="user"?<Layout role="user"/>:<Navigate to="/login"/>}/>
+  </Routes>;
+}
