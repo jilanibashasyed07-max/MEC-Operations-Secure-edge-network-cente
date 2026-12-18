@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, Link, useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
-import { Activity, Bot, Boxes, ChartNoAxesCombined, LogOut, RadioTower, ShieldCheck, UserRound, FileChartColumn, Users, Settings } from "lucide-react";
+import { Activity, Bot, Boxes, ChartNoAxesCombined, LogOut, RadioTower, ShieldCheck, UserRound, FileChartColumn, Users, Settings, RefreshCw, FlaskConical, Gauge } from "lucide-react";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -15,6 +15,9 @@ import Profile from "./pages/Profile";
 import AdminUsers from "./pages/AdminUsers";
 import AdminSettings from "./pages/AdminSettings";
 import AdminAudit from "./pages/AdminAudit";
+import FailoverManagement from "./pages/FailoverManagement";
+import WhatIfSimulator from "./pages/WhatIfSimulator";
+import PerformanceBenchmark from "./pages/PerformanceBenchmark";
 
 const adminNav = [
   ["/admin/dashboard", "Admin Dashboard", Activity],
@@ -27,6 +30,9 @@ const adminNav = [
   ["/admin/users", "User Management", Users],
   ["/admin/settings", "System Settings", Settings],
   ["/admin/audit", "Audit Logs", ShieldCheck],
+  ["/admin/failover", "Failover Management", RefreshCw],
+  ["/admin/simulator", "What-If Simulator", FlaskConical],
+  ["/admin/benchmark", "Performance Benchmark", Gauge],
 ];
 
 const userNav = [
@@ -37,6 +43,7 @@ const userNav = [
   ["/user/security", "Notifications", ShieldCheck],
   ["/user/assistant", "AI Assistant", Bot],
   ["/user/reports", "My Reports", FileChartColumn],
+  ["/user/failover", "My Failovers", RefreshCw],
 ];
 
 function Layout({role}: {role:"admin"|"user"}) {
@@ -65,6 +72,9 @@ function Layout({role}: {role:"admin"|"user"}) {
           <Route path="/admin/users" element={<AdminUsers/>}/>
           <Route path="/admin/settings" element={<AdminSettings/>}/>
           <Route path="/admin/audit" element={<AdminAudit/>}/>
+          <Route path="/admin/failover" element={<FailoverManagement/>}/>
+          <Route path="/admin/simulator" element={<WhatIfSimulator/>}/>
+          <Route path="/admin/benchmark" element={<PerformanceBenchmark/>}/>
           <Route path="/admin/profile" element={<Profile/>}/>
           <Route path="/admin/*" element={<Navigate to="/admin/dashboard"/>}/>
         </>:<>
@@ -76,6 +86,7 @@ function Layout({role}: {role:"admin"|"user"}) {
           <Route path="/user/assistant" element={<Assistant/>}/>
           <Route path="/user/reports" element={<Reports/>}/>
           <Route path="/user/profile" element={<Profile/>}/>
+          <Route path="/user/failover" element={<FailoverManagement/>}/>
           <Route path="/user/*" element={<Navigate to="/user/dashboard"/>}/>
           <Route path="/admin/*" element={<div className="card"><h1>Access denied</h1><p>You do not have permission to access administrator pages.</p></div>}/>
         </>}

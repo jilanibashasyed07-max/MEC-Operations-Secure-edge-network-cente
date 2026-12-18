@@ -15,6 +15,8 @@ from app.api.dashboard import router as dashboard_router
 from app.api.reports import router as reports_router
 from app.api.ai import router as ai_router
 from app.api.admin import router as admin_router
+from app.api.failover import router as failover_router
+from app.api.advanced import router as advanced_router
 from app.services.simulation import simulation_loop
 
 clients: set[WebSocket] = set()
@@ -91,6 +93,8 @@ app.include_router(dashboard_router)
 app.include_router(reports_router)
 app.include_router(ai_router)
 app.include_router(admin_router)
+app.include_router(failover_router)
+app.include_router(advanced_router)
 
 
 @app.get("/api/health")

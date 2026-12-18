@@ -4,6 +4,7 @@ from app.database.database import get_db
 from app.models.models import EdgeNode, AuditLog
 from app.schemas.schemas import NodeCreate, NodeUpdate, NodeOut
 from app.api.auth import get_current_user, require_admin
+from app.services.failover import failover_for_node
 
 router = APIRouter(prefix="/api/nodes", tags=["nodes"])
 
@@ -41,7 +42,11 @@ def update_node(node_id: int, payload: NodeUpdate, db: Session = Depends(get_db)
         raise HTTPException(404, "Node not found")
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(node, key, value)
+    failover_triggered = not node.enabled or node.status.lower() in ("offline", "failed")
     db.commit()
+    if failover_triggered:
+        db.refresh(node)
+        failover_for_node(db, node, "Edge node disabled or offline")
     db.refresh(node)
     db.add(AuditLog(user_id=user.id, action="node.updated", details=f"Updated node {node.name}"))
     db.commit()

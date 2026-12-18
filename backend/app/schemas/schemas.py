@@ -145,3 +145,29 @@ class RoleUpdate(BaseModel):
 class SettingUpdate(BaseModel):
     key: str = Field(min_length=1, max_length=100)
     value: str = Field(max_length=2000)
+
+
+class FailoverRetry(BaseModel):
+    task_id: int
+
+
+class SimulatorRequest(BaseModel):
+    name: str = Field(default="What-if experiment", max_length=150)
+    scenario: str = Field(pattern="^(node_failure|high_cpu|memory_overload|network_congestion|increased_traffic|add_node|multiple_failures)$")
+    node_count: int = Field(default=3, ge=1, le=50)
+    task_count: int = Field(default=20, ge=1, le=500)
+    cpu_utilization: float = Field(default=50, ge=0, le=100)
+    memory_utilization: float = Field(default=50, ge=0, le=100)
+    network_latency_ms: float = Field(default=20, ge=1, le=2000)
+    bandwidth_mbps: float = Field(default=1000, ge=1, le=100000)
+    traffic_intensity: float = Field(default=1, ge=0.1, le=10)
+    simulation_duration: int = Field(default=30, ge=1, le=3600)
+    failed_node_ids: list[int] = Field(default_factory=list, max_length=50)
+    add_node: bool = False
+
+
+class BenchmarkRequest(BaseModel):
+    name: str = Field(default="Allocation benchmark", max_length=150)
+    task_count: int = Field(default=50, ge=1, le=1000)
+    node_count: int = Field(default=5, ge=1, le=50)
+    seed: int = Field(default=42, ge=0, le=2147483647)

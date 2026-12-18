@@ -53,6 +53,22 @@ New tasks are allocated immediately in the FastAPI backend. Candidate nodes must
 
 The security service provides configurable rule-oriented event monitoring for repeated failed logins, unusual request frequency, suspicious IP activity, excessive traffic, abnormal request sizes, and unauthorized access. These are transparent rules, not ML/DL intrusion detection.
 
+## Advanced features
+
+### Automatic failover
+
+When an enabled edge node changes to `Offline` or `Failed`, the backend finds unfinished `ASSIGNED` or `PROCESSING` allocations for that node and reuses the existing multi-factor allocator. Reassignment creates a failover event and a notification, while duplicate execution is prevented with task execution and event checks. Tasks remain `WAITING` when no replacement qualifies.
+
+Admin endpoints: `GET /api/failover/events`, `GET /api/failover/history`, `POST /api/failover/retry`, and `GET /api/failover/statistics`. USER accounts can view only events associated with their own tasks.
+
+### What-if simulator
+
+The what-if module runs entirely from temporary in-memory node and task structures. It does not update live nodes, tasks or allocations. Admins can test node failures, CPU or memory overload, network congestion, traffic growth, new nodes and multiple failures. Controls and results are exposed through `/api/simulator/*`.
+
+### Performance benchmarking
+
+Benchmarks compare Random, Nearest-Node and Proposed Multi-Factor strategies using identical generated workloads and a user-configurable deterministic seed. The backend calculates allocation latency, simulated processing time, success/waiting counts, CPU/memory/bandwidth utilization and node load distribution. Results are persisted in `benchmark_experiments`.
+
 ## Docker
 
 ```powershell
