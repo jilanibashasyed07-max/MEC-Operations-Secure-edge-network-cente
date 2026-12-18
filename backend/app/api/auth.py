@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from jose import JWTError, jwt
 from app.database.database import get_db
 from app.models.models import User, AuditLog, SystemSetting
-from app.schemas.schemas import UserCreate, Login, Token, UserOut, ProfileUpdate, PasswordUpdate, RoleUpdate, SettingUpdate
+from app.schemas.schemas import UserCreate, Login, Token, UserOut, ProfileUpdate, PasswordUpdate, RoleUpdate, SettingUpdate, AdminAccountCreate, AccountUpdate
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.config import settings
 
@@ -105,3 +105,51 @@ def get_user(user_id: int, db: Session = Depends(get_db), admin: User = Depends(
     if not user:
         raise HTTPException(404, "User not found")
     return user
+
+
+@router.post("/users", response_model=UserOut, status_code=201)
+def create_account(payload: AdminAccountCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    email = payload.email.lower()
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(409, "Email already registered")
+    user = User(name=payload.name, email=email,
+                password_hash=hash_password(payload.password), role=payload.role, is_active=True)
+    db.add(user)
+    db.add(AuditLog(user_id=admin.id, action="user.created",
+                    details=f"Created {payload.role} account {email}"))
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.patch("/users/{user_id}", response_model=UserOut)
+def update_account(user_id: int, payload: AccountUpdate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(404, "User not found")
+    if user.id == admin.id and (payload.role is not None or payload.is_active is False):
+        raise HTTPException(400, "Administrators cannot demote or deactivate their own account")
+    if payload.name is not None:
+        user.name = payload.name
+    if payload.role is not None:
+        user.role = payload.role
+    if payload.is_active is not None:
+        user.is_active = payload.is_active
+    db.add(AuditLog(user_id=admin.id, action="user.updated",
+                    details=f"Updated account {user.email}: role={user.role}, active={user.is_active}"))
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def delete_account(user_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(404, "User not found")
+    if user.id == admin.id:
+        raise HTTPException(400, "Administrators cannot delete their own account")
+    db.delete(user)
+    db.add(AuditLog(user_id=admin.id, action="user.deleted",
+                    details=f"Deleted account {user.email}"))
+    db.commit()

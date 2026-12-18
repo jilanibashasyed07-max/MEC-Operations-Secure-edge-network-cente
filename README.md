@@ -81,6 +81,10 @@ The application uses a single CSS design system for navy text, blue/cyan accents
 
 The interface includes a first-load splash curtain, frosted cards and sidebars, card hover bloom and edge glints, layered parallax orbs, route/profile crossfade transitions, a translucent live-status pill, Recharts glass tooltips, and a mobile magnifying navigation dock. Motion respects `prefers-reduced-motion`. These effects are frontend presentation only and do not change MEC allocation, authentication or database behavior.
 
+## Admin menu and account management
+
+The Admin sidebar groups related operations into Dashboard, Edge Nodes, Task Management, Network Monitoring, Security Center, Failover & Simulator, Performance Analytics, User & Admin Management, Reports and Settings. Authorized Admin accounts can create Admin or USER accounts, edit names and roles, activate or deactivate accounts and delete accounts. Account lifecycle APIs require an Admin JWT and record audit entries. Public registration always creates a USER account.
+
 ## Docker
 
 ```powershell

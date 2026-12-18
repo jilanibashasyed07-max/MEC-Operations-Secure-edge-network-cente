@@ -255,10 +255,10 @@ svg { flex-shrink:0; }
 .glass-v22 .kanban-column,
 .glass-v22 .kanban-card {
   position:relative;
-  background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.62));
-  border:1px solid rgba(255,255,255,.82);
-  backdrop-filter:blur(10px);
-  box-shadow:0 10px 28px rgba(64,87,132,.08),inset 0 1px 0 rgba(255,255,255,.9);
+  background:rgba(255,255,255,.96);
+  border:1px solid rgba(203,213,225,.92);
+  backdrop-filter:blur(4px);
+  box-shadow:0 8px 24px rgba(64,87,132,.09),inset 0 1px 0 rgba(255,255,255,.9);
   transition:transform 220ms ease,box-shadow 220ms ease,backdrop-filter 220ms ease,border-color 220ms ease;
   overflow:hidden;
 }
@@ -283,14 +283,14 @@ svg { flex-shrink:0; }
 .glass-v22 .kanban-card:hover {
   transform:translateY(-4px);
   border-color:rgba(147,197,253,.72);
-  backdrop-filter:blur(16px);
-  box-shadow:0 16px 38px rgba(37,99,235,.12),0 8px 24px rgba(124,58,237,.08),inset 0 1px 0 rgba(255,255,255,.95);
+  backdrop-filter:blur(6px);
+  box-shadow:0 12px 28px rgba(37,99,235,.10),0 6px 18px rgba(124,58,237,.05),inset 0 1px 0 rgba(255,255,255,.95);
 }
 .glass-v22 .card:focus-within,
 .glass-v22 .chart-card:focus-within,
 .glass-v22 .workspace-calendar:focus-within,
 .glass-v22 .table-card:focus-within {
-  backdrop-filter:blur(20px);
+  backdrop-filter:blur(8px);
   border-color:rgba(96,165,250,.68);
 }
 

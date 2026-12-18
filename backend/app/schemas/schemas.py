@@ -142,6 +142,19 @@ class RoleUpdate(BaseModel):
     role: str = Field(pattern="^(admin|user)$")
 
 
+class AdminAccountCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    role: str = Field(pattern="^(admin|user)$")
+
+
+class AccountUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=100)
+    role: Optional[str] = Field(default=None, pattern="^(admin|user)$")
+    is_active: Optional[bool] = None
+
+
 class SettingUpdate(BaseModel):
     key: str = Field(min_length=1, max_length=100)
     value: str = Field(max_length=2000)

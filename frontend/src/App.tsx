@@ -21,19 +21,16 @@ import PerformanceBenchmark from "./pages/PerformanceBenchmark";
 import { GlassDock, GlassProfileMorph, ParallaxOrbs, SplashCurtain, SyncPill } from "./components/DashboardV22";
 
 const adminNav = [
-  ["/admin/dashboard", "Admin Dashboard", LayoutDashboard],
+  ["/admin/dashboard", "Dashboard", LayoutDashboard],
   ["/admin/nodes", "Edge Nodes", Server],
-  ["/admin/tasks", "Manage Tasks", Network],
-  ["/admin/monitoring", "Network Metrics", ChartNoAxesCombined],
-  ["/admin/security", "Security & Incidents", ShieldCheck],
-  ["/admin/assistant", "Gemini Analysis", Sparkles],
-  ["/admin/reports", "Global Reports", FileText],
-  ["/admin/users", "User Management", Users],
-  ["/admin/settings", "System Settings", Settings],
-  ["/admin/audit", "Audit Logs", ShieldCheck],
-  ["/admin/failover", "Failover Management", RefreshCw],
-  ["/admin/simulator", "What-If Simulator", SlidersHorizontal],
-  ["/admin/benchmark", "Performance Benchmark", ChartBar],
+  ["/admin/tasks", "Task Management", Network],
+  ["/admin/monitoring", "Network Monitoring", ChartNoAxesCombined],
+  ["/admin/security", "Security Center", ShieldCheck],
+  ["/admin/failover", "Failover & Simulator", RefreshCw],
+  ["/admin/benchmark", "Performance Analytics", ChartBar],
+  ["/admin/users", "User & Admin Management", Users],
+  ["/admin/reports", "Reports", FileText],
+  ["/admin/settings", "Settings", Settings],
 ];
 
 const userNav = [

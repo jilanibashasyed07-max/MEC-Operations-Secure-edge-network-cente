@@ -34,3 +34,32 @@ def test_admin_and_user_permissions():
 
         allocate = client.post("/api/tasks/1/allocate", headers=user)
         assert allocate.status_code == 403
+
+        created = client.post("/api/auth/users", headers=admin, json={
+            "name": "Created Admin",
+            "email": "created.admin@example.com",
+            "password": "Created@123!",
+            "role": "admin",
+        })
+        assert created.status_code == 201
+        created_id = created.json()["id"]
+
+        assert client.post("/api/auth/users", headers=user, json={
+            "name": "Unauthorized Admin",
+            "email": "unauthorized.admin@example.com",
+            "password": "Unauthorized@123!",
+            "role": "admin",
+        }).status_code == 403
+
+        inactive = client.patch(f"/api/auth/users/{created_id}", headers=admin,
+                                json={"is_active": False})
+        assert inactive.status_code == 200
+        assert inactive.json()["is_active"] is False
+
+        active = client.patch(f"/api/auth/users/{created_id}", headers=admin,
+                              json={"is_active": True})
+        assert active.status_code == 200
+        assert active.json()["is_active"] is True
+
+        deleted = client.delete(f"/api/auth/users/{created_id}", headers=admin)
+        assert deleted.status_code == 204
