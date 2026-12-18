@@ -4,13 +4,30 @@ import { api } from "../services/api";
 export default function Tasks(){
  const role=(JSON.parse(localStorage.getItem("mec_user")||"{}").role||"user").toLowerCase();
  const [tasks,setTasks]=useState<any[]>([]);const [allocation,setAllocation]=useState<any>(null);
+ const [message,setMessage]=useState("");
  const [form,setForm]=useState({title:"",task_type:"compute",priority:2,required_cpu:20,required_memory:20,required_bandwidth:100});
  async function load(){setTasks((await api.get("/api/tasks")).data)}
  useEffect(()=>{load()},[]);
- async function submit(e:React.FormEvent){e.preventDefault();const {data}=await api.post("/api/tasks",form);await load();await allocate(data.id)}
+ async function submit(e:React.FormEvent){
+  e.preventDefault();
+  setMessage("");
+  try {
+   const {data}=await api.post("/api/tasks",form);
+   await load();
+   if(role==="admin"){
+    await allocate(data.id);
+   }else{
+    setMessage("Task submitted successfully and is awaiting administrator allocation.");
+    setForm({title:"",task_type:"compute",priority:2,required_cpu:20,required_memory:20,required_bandwidth:100});
+   }
+  }catch(error:any){
+   setMessage(error.response?.data?.detail || "Task submission failed.");
+  }
+ }
  async function allocate(id:number){const {data}=await api.post(`/api/tasks/${id}/allocate`);setAllocation(data);load()}
  return <><div className="page-title"><div><h1>Task Allocation</h1><p>Deterministic weighted edge-node selection</p></div></div>
  {allocation&&<div className={`alert ${allocation.status==="Allocated"?"success":"error"}`}><strong>{allocation.status}</strong> — {allocation.reason}</div>}
+ {message&&<div className={`alert ${message.includes("successfully")?"success":"error"}`}>{message}</div>}
  <form className="card node-form" onSubmit={submit}>
  <input required placeholder="Task title" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
  <input placeholder="Type" value={form.task_type} onChange={e=>setForm({...form,task_type:e.target.value})}/>
