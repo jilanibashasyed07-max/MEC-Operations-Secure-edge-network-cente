@@ -49,15 +49,15 @@ export default function Dashboard(){
    <ResponsiveContainer width="100%" height={260}>
     <RadarChart data={(analytics.latency_by_node||[]).map((n:any,i:number)=>({name:n.name,latency:Math.max(20,100-n.latency),capacity:summary.average_cpu?100-summary.average_cpu:70+i*5,health:summary.online_nodes?100-(i*8):60}))}>
      <PolarGrid/><PolarAngleAxis dataKey="name"/><PolarRadiusAxis angle={30} domain={[0,100]}/>
-     <Radar name="Latency health" dataKey="latency" stroke="#D4AF37" fill="#D4AF37" fillOpacity={.30}/>
-     <Radar name="Capacity" dataKey="capacity" stroke="#CE8946" fill="#CE8946" fillOpacity={.16}/><Tooltip/>
+     <Radar name="Latency health" dataKey="latency" stroke="#B298E7" fill="#B298E7" fillOpacity={.30}/>
+     <Radar name="Capacity" dataKey="capacity" stroke="#F5B8D5" fill="#F5B8D5" fillOpacity={.16}/><Tooltip/>
     </RadarChart>
    </ResponsiveContainer>
   </ChartCard>
   <ChartCard title="Workload treemap" subtitle="Task share by node">
    <ResponsiveContainer width="100%" height={260}>
     <Treemap data={(analytics.latency_by_node||[]).map((n:any,i:number)=>({name:n.name,size:Math.max(1,Number(n.latency||0)+i*10)}))}
-     dataKey="size" stroke="#FDFBD4" fill="#D4AF37"><Tooltip/></Treemap>
+     dataKey="size" stroke="#FFFFFF" fill="#B298E7"><Tooltip/></Treemap>
    </ResponsiveContainer>
   </ChartCard>
  </div>
@@ -72,7 +72,7 @@ export default function Dashboard(){
    </ChartCard>
    <ChartCard title="Network health gauge" subtitle="Current simulated health">
     <ResponsiveContainer width="100%" height={240}>
-     <RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Health",value:Math.max(0,Math.min(100,100-(summary.average_latency||0))),fill:"#D4AF37"}]} startAngle={210} endAngle={-30}>
+     <RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Health",value:Math.max(0,Math.min(100,100-(summary.average_latency||0))),fill:"#B298E7"}]} startAngle={210} endAngle={-30}>
       <PolarGrid/><RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/>
      </RadialBarChart>
     </ResponsiveContainer>
@@ -82,7 +82,7 @@ export default function Dashboard(){
      <PieChart><Pie data={[
        {name:"Online",value:summary.online_nodes||0},{name:"Offline",value:summary.offline_nodes||0}
      ]} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={4}>
-       <Cell fill="#D4AF37"/><Cell fill="#463B32"/>
+       <Cell fill="#B298E7"/><Cell fill="#342A4A"/>
      </Pie><Tooltip/></PieChart>
     </ResponsiveContainer>
    </ChartCard>

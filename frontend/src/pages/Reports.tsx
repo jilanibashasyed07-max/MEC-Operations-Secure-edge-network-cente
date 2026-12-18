@@ -13,18 +13,18 @@ export default function Reports(){
  {reports.length>0&&<div className="chart-grid chart-grid-3">
   <ChartCard title="Report distribution" subtitle="By report type">
    <ResponsiveContainer width="100%" height={230}><PieChart><Pie data={Object.entries(reports.reduce((map:any,r:any)=>{map[r.report_type]=(map[r.report_type]||0)+1;return map;},{})).map(([name,value])=>({name,value}))}
-    dataKey="value" nameKey="name" innerRadius={50} outerRadius={78} paddingAngle={3}>{["#D4AF37","#BDB76B","#CE8946","#463B32"].map((color,i)=><Cell key={i} fill={color}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer>
+    dataKey="value" nameKey="name" innerRadius={50} outerRadius={78} paddingAngle={3}>{["#B298E7","#B8E3E9","#F5B8D5","#F9BEDD"].map((color,i)=><Cell key={i} fill={color}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer>
   </ChartCard>
   <ChartCard title="Personal report profile" subtitle="Generated report coverage">
    <ResponsiveContainer width="100%" height={230}><RadarChart data={[
     {name:"Reports",value:reports.length},{name:"Coverage",value:Math.min(100,reports.length*20)},
     {name:"Recency",value:reports.length?100:0},{name:"Traceability",value:reports.length?85:0}
    ]}><PolarGrid/><PolarAngleAxis dataKey="name"/><PolarRadiusAxis domain={[0,100]}/>
-    <Radar name="Report profile" dataKey="value" stroke="#D4AF37" fill="#D4AF37" fillOpacity={.32}/><Tooltip/>
+    <Radar name="Report profile" dataKey="value" stroke="#B298E7" fill="#B298E7" fillOpacity={.32}/><Tooltip/>
    </RadarChart></ResponsiveContainer>
   </ChartCard>
   <ChartCard title="Report completion" subtitle="Available generated summaries">
-   <ResponsiveContainer width="100%" height={230}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Reports",value:Math.min(100,reports.length*20),fill:"#D4AF37"}]} startAngle={210} endAngle={-30}>
+   <ResponsiveContainer width="100%" height={230}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Reports",value:Math.min(100,reports.length*20),fill:"#B298E7"}]} startAngle={210} endAngle={-30}>
     <RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/>
    </RadialBarChart></ResponsiveContainer>
   </ChartCard>
