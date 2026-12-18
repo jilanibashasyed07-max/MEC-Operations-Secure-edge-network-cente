@@ -85,6 +85,10 @@ The interface includes a first-load splash curtain, frosted cards and sidebars, 
 
 The Admin sidebar groups related operations into Dashboard, Edge Nodes, Task Management, Network Monitoring, Security Center, Failover & Simulator, Performance Analytics, User & Admin Management, Reports and Settings. Authorized Admin accounts can create Admin or USER accounts, edit names and roles, activate or deactivate accounts and delete accounts. Account lifecycle APIs require an Admin JWT and record audit entries. Public registration always creates a USER account.
 
+## Visualization architecture
+
+The dashboard frontend uses Recharts and custom responsive SVG/CSS visualization components for donut, pie, radial, radar, scatter, treemap and gauge views. Heatmaps, timelines, geographic node maps and waterfalls use real or clearly simulated frontend data. Task allocation flow uses a custom SVG flow diagram rather than an unstable external diagram implementation. Traditional bar and line chart components are not used in dashboards or operational pages.
+
 ## Docker
 
 ```powershell
