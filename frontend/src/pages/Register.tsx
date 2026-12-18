@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
+import { Server } from "lucide-react";
 
 export default function Register() {
   const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
@@ -11,6 +12,7 @@ export default function Register() {
     catch(e:any){ setError(e.response?.data?.detail || "Registration failed"); }
   }
   return <div className="auth"><form onSubmit={submit}>
+    <div className="auth-brand"><Server/><div><strong>MEC Operations</strong><span>Secure edge network center</span></div></div>
     <h1>Create operator account</h1>{error&&<div className="alert error">{error}</div>}
     <label>Name<input value={name} onChange={e=>setName(e.target.value)} required/></label>
     <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>

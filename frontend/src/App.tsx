@@ -59,7 +59,8 @@ function Layout({role}: {role:"admin"|"user"}) {
       <nav>{nav.map(([path,label,Icon]:any)=><Link key={path} to={path} className={location.pathname===path?"active":""}><Icon size={18}/>{label}</Link>)}</nav>
       <div className="side-footer"><Link to={role==="admin"?"/admin/profile":"/user/profile"}><UserRound size={18}/><span>{user.name||"Operator"}</span></Link><button onClick={logout} title="Logout"><LogOut size={18}/></button></div>
     </aside>
-    <main><header><button className="menu" onClick={()=>setMenu(!menu)}>☰</button><div><span className="live-dot"></span> Simulated live system</div></header>
+    <main>{menu&&<button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
+      <header className="topbar"><button className="menu" onClick={()=>setMenu(!menu)}>☰</button><div className="topbar-status"><span className="live-dot"></span> Simulated live system</div></header>
       <div className="content"><Routes>
         {role==="admin"?<>
           <Route path="/admin/dashboard" element={<Dashboard/>}/>
