@@ -2,13 +2,22 @@ import asyncio
 import random
 from sqlalchemy import desc
 from app.database.database import SessionLocal
-from app.models.models import EdgeNode, NetworkMetric, SecurityEvent
+from app.models.models import EdgeNode, NetworkMetric, SecurityEvent, Task
+from app.services.allocation import allocate_task
 
 
 async def simulation_loop(broadcast):
     while True:
         db = SessionLocal()
         try:
+            for task in db.query(Task).all():
+                if task.status == "WAITING":
+                    allocate_task(db, task)
+                elif task.status == "ASSIGNED" and random.random() < 0.20:
+                    task.status = "PROCESSING"
+                elif task.status == "PROCESSING" and random.random() < 0.15:
+                    task.status = "COMPLETED" if random.random() > 0.08 else "FAILED"
+            db.commit()
             for node in db.query(EdgeNode).all():
                 if not node.enabled:
                     node.status = "Offline"

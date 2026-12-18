@@ -1,42 +1,127 @@
-import { useEffect,useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../services/api";
 
-export default function Tasks(){
- const role=(JSON.parse(localStorage.getItem("mec_user")||"{}").role||"user").toLowerCase();
- const [tasks,setTasks]=useState<any[]>([]);const [allocation,setAllocation]=useState<any>(null);
- const [message,setMessage]=useState("");
- const [form,setForm]=useState({title:"",task_type:"compute",priority:2,required_cpu:20,required_memory:20,required_bandwidth:100});
- async function load(){setTasks((await api.get("/api/tasks")).data)}
- useEffect(()=>{load()},[]);
- async function submit(e:React.FormEvent){
-  e.preventDefault();
-  setMessage("");
-  try {
-   const {data}=await api.post("/api/tasks",form);
-   await load();
-   if(role==="admin"){
-    await allocate(data.id);
-   }else{
-    setMessage("Task submitted successfully and is awaiting administrator allocation.");
-    setForm({title:"",task_type:"compute",priority:2,required_cpu:20,required_memory:20,required_bandwidth:100});
-   }
-  }catch(error:any){
-   setMessage(error.response?.data?.detail || "Task submission failed.");
+export default function Tasks() {
+  const role = (JSON.parse(localStorage.getItem("mec_user") || "{}").role || "user").toLowerCase();
+  const [tasks,setTasks] = useState<any[]>([]);
+  const [taskDetails,setTaskDetails] = useState<any[]>([]);
+  const [allocation,setAllocation] = useState<any>(null);
+  const [eligible,setEligible] = useState<any[]>([]);
+  const [message,setMessage] = useState("");
+  const [form,setForm] = useState({
+    title:"", task_type:"compute", priority:2,
+    required_cpu:2, required_memory:1024, required_memory_mb:1024,
+    required_bandwidth:50, max_latency_ms:100, task_size_mb:100,
+    user_latitude:"", user_longitude:"",
+  });
+
+  async function load() {
+    const rows=(await api.get("/api/tasks")).data;
+    setTasks(rows);
+    const details=await Promise.all(rows.map(async (task:any) => {
+      try { return (await api.get(`/api/tasks/${task.id}/allocation`)).data; }
+      catch { return null; }
+    }));
+    setTaskDetails(details.filter(Boolean));
   }
- }
- async function allocate(id:number){const {data}=await api.post(`/api/tasks/${id}/allocate`);setAllocation(data);load()}
- return <><div className="page-title"><div><h1>Task Allocation</h1><p>Deterministic weighted edge-node selection</p></div></div>
- {allocation&&<div className={`alert ${allocation.status==="Allocated"?"success":"error"}`}><strong>{allocation.status}</strong> — {allocation.reason}</div>}
- {message&&<div className={`alert ${message.includes("successfully")?"success":"error"}`}>{message}</div>}
- <form className="card node-form" onSubmit={submit}>
- <input required placeholder="Task title" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
- <input placeholder="Type" value={form.task_type} onChange={e=>setForm({...form,task_type:e.target.value})}/>
- <input type="number" min="1" max="5" value={form.priority} onChange={e=>setForm({...form,priority:+e.target.value})}/>
- <input type="number" placeholder="CPU %" value={form.required_cpu} onChange={e=>setForm({...form,required_cpu:+e.target.value})}/>
- <input type="number" placeholder="Memory %" value={form.required_memory} onChange={e=>setForm({...form,required_memory:+e.target.value})}/>
- <input type="number" placeholder="Bandwidth Mbps" value={form.required_bandwidth} onChange={e=>setForm({...form,required_bandwidth:+e.target.value})}/>
- <button className="primary">{role==="admin"?"Create & allocate":"Submit task"}</button></form>
- <div className="table card"><table><thead><tr><th>Task</th><th>Type</th><th>Priority</th><th>Resources</th><th>Status</th><th></th></tr></thead><tbody>
- {tasks.map(t=><tr key={t.id}><td><strong>{t.title}</strong></td><td>{t.task_type}</td><td>{t.priority}</td><td>{t.required_cpu}% CPU · {t.required_memory}% RAM</td><td><span className={`badge ${t.status==="Allocated"?"green":"amber"}`}>{t.status}</span></td><td>{role==="admin"&&<button className="secondary" onClick={()=>allocate(t.id)}>Allocate</button>}</td></tr>)}
- </tbody></table></div></>;
+
+  useEffect(()=>{load()},[]);
+
+  async function submit(e:React.FormEvent) {
+    e.preventDefault();
+    setMessage("");
+    try {
+      const payload:any={...form,
+        required_memory_mb: Number(form.required_memory_mb),
+        required_memory: Number(form.required_memory_mb),
+        required_cpu:Number(form.required_cpu),
+        required_bandwidth:Number(form.required_bandwidth),
+        max_latency_ms:Number(form.max_latency_ms),
+        task_size_mb:Number(form.task_size_mb),
+      };
+      if(payload.user_latitude==="") delete payload.user_latitude;
+      else payload.user_latitude=Number(payload.user_latitude);
+      if(payload.user_longitude==="") delete payload.user_longitude;
+      else payload.user_longitude=Number(payload.user_longitude);
+      const {data}=await api.post("/api/tasks",payload);
+      const allocationRecord=data.allocation;
+      setAllocation(allocationRecord);
+      setEligible(data.eligible_nodes || []);
+      setMessage(allocationRecord.status==="ASSIGNED"
+        ? `Task submitted and automatically assigned to ${data.selected_node?.name || "an edge node"}.`
+        : "Task submitted, but no suitable edge node is currently available. It is WAITING and will be retried.");
+      setForm({title:"",task_type:"compute",priority:2,required_cpu:2,required_memory:1024,
+        required_memory_mb:1024,required_bandwidth:50,max_latency_ms:100,task_size_mb:100,
+        user_latitude:"",user_longitude:""});
+      await load();
+    } catch(error:any) {
+      setMessage(error.response?.data?.detail || "Task submission failed.");
+    }
+  }
+
+  async function allocate(id:number) {
+    const {data}=await api.post(`/api/tasks/${id}/allocate`);
+    setAllocation(data); await load();
+  }
+
+  async function retry(id:number) {
+    const {data}=await api.post(`/api/tasks/${id}/retry`);
+    setAllocation(data.allocation); setMessage(data.task.status==="ASSIGNED"?"Task successfully assigned after retry.":"Task is still waiting for a suitable edge node."); await load();
+  }
+
+  async function reassign(id:number,nodeId:string) {
+    if(!nodeId) return;
+    await api.post(`/api/tasks/${id}/reassign`,{node_id:Number(nodeId)});
+    setMessage("Task reassigned successfully."); await load();
+  }
+
+  return <>
+    <div className="page-title"><div><h1>Task Allocation</h1><p>Automatic deterministic edge-node selection</p></div></div>
+    {message&&<div className={`alert ${allocation?.status==="ASSIGNED"?"success":message.includes("successfully")?"success":"error"}`}>{message}</div>}
+
+    {allocation&&<section className="card chart-card allocation-result">
+      <h2>Automatic allocation result</h2>
+      {allocation.node_id ? (
+        <p><strong>Selected edge node:</strong> {taskDetails.find(d=>d.allocation?.id===allocation.id)?.selected_node?.name || `Node #${allocation.node_id}`}</p>
+      ) : <p><strong>No node selected.</strong></p>}
+      <p><strong>Status:</strong> {tasks.find(t=>t.id===allocation.task_id)?.status || allocation.status}</p>
+      <p><strong>Estimated latency:</strong> {allocation.estimated_latency} ms</p>
+      <p><strong>Allocation score:</strong> {allocation.score}/100</p>
+      <p>{allocation.reason}</p>
+    </section>}
+
+    <form className="card node-form" onSubmit={submit}>
+      <input required placeholder="Task title" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
+      <input placeholder="Task type" value={form.task_type} onChange={e=>setForm({...form,task_type:e.target.value})}/>
+      <input type="number" min="1" placeholder="CPU cores" value={form.required_cpu} onChange={e=>setForm({...form,required_cpu:+e.target.value})}/>
+      <input type="number" min="1" placeholder="Memory MB" value={form.required_memory_mb} onChange={e=>setForm({...form,required_memory_mb:+e.target.value,required_memory:+e.target.value})}/>
+      <input type="number" min="1" placeholder="Bandwidth Mbps" value={form.required_bandwidth} onChange={e=>setForm({...form,required_bandwidth:+e.target.value})}/>
+      <input type="number" min="1" placeholder="Maximum latency ms" value={form.max_latency_ms} onChange={e=>setForm({...form,max_latency_ms:+e.target.value})}/>
+      <input type="number" min="1" placeholder="Task size MB" value={form.task_size_mb} onChange={e=>setForm({...form,task_size_mb:+e.target.value})}/>
+      <input type="number" step="any" placeholder="Your latitude" value={form.user_latitude} onChange={e=>setForm({...form,user_latitude:e.target.value})}/>
+      <input type="number" step="any" placeholder="Your longitude" value={form.user_longitude} onChange={e=>setForm({...form,user_longitude:e.target.value})}/>
+      <button className="primary" type="submit">Submit task</button>
+    </form>
+
+    {eligible.length>0&&<div className="table card"><h2 style={{padding:"14px 14px 0"}}>Edge-node comparison</h2><table><thead><tr><th>Node</th><th>Location</th><th>Available CPU</th><th>Available memory</th><th>Latency</th><th>Score</th><th>Result</th></tr></thead><tbody>
+      {eligible.map(n=><tr key={n.node_id} style={n.eligible?{}:{opacity:.65}}><td><strong>{n.name}</strong></td><td>{n.location}</td><td>{n.available_cpu} cores</td><td>{n.available_memory_mb} MB</td><td>{n.latency_ms} ms</td><td>{n.score}/100</td><td><span className={`badge ${n.eligible?"green":"red"}`}>{n.eligible?"Eligible":n.exclusion_reasons.join(", ")}</span></td></tr>)}
+    </tbody></table></div>}
+
+    <div className="table card" style={{marginTop:"16px"}}><table><thead><tr><th>Task</th><th>Requirements</th><th>Status</th><th>Selected node</th><th>Estimated latency</th><th>Actions</th></tr></thead><tbody>
+      {tasks.map(t=>{
+        const detail=taskDetails.find(d=>d.task?.id===t.id);
+        const selected=detail?.selected_node;
+        return <tr key={t.id}>
+          <td><strong>{t.title}</strong><br/><small>{t.task_type}</small></td>
+          <td>{t.required_cpu} cores · {t.required_memory_mb||t.required_memory} MB · {t.max_latency_ms||100} ms max</td>
+          <td><span className={`badge ${t.status==="ASSIGNED"||t.status==="COMPLETED"?"green":t.status==="WAITING"||t.status==="FAILED"?"red":"amber"}`}>{t.status}</span></td>
+          <td>{selected?`${selected.name} — ${selected.location}`:"Not assigned"}</td>
+          <td>{detail?.allocation?.estimated_latency ? `${detail.allocation.estimated_latency} ms`:"-"}</td>
+          <td>{(t.status==="WAITING"||t.status==="FAILED")&&<button className="secondary" onClick={()=>retry(t.id)}>Retry</button>}
+          {role==="admin"&&selected&&<select aria-label="Reassign task" onChange={e=>reassign(t.id,e.target.value)} defaultValue=""><option value="" disabled>Reassign</option>{eligible.map(n=><option key={n.node_id} value={n.node_id}>{n.name}</option>)}</select>}
+          {role==="admin"&&!t.status.startsWith("ALLOC")&&<button className="secondary" onClick={()=>allocate(t.id)}>Recalculate</button>}</td>
+        </tr>;
+      })}
+    </tbody></table></div>
+  </>;
 }

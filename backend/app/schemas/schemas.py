@@ -35,6 +35,10 @@ class NodeCreate(BaseModel):
     location: str
     bandwidth_mbps: float = Field(gt=0)
     processing_capacity: float = Field(gt=0)
+    cpu_capacity: float = Field(default=100, gt=0)
+    memory_capacity_mb: float = Field(default=32768, gt=0)
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
     enabled: bool = True
 
 
@@ -44,6 +48,10 @@ class NodeUpdate(BaseModel):
     location: Optional[str] = None
     bandwidth_mbps: Optional[float] = None
     processing_capacity: Optional[float] = None
+    cpu_capacity: Optional[float] = None
+    memory_capacity_mb: Optional[float] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     status: Optional[str] = None
     enabled: Optional[bool] = None
 
@@ -60,6 +68,10 @@ class NodeOut(BaseModel):
     processing_capacity: float
     status: str
     enabled: bool
+    cpu_capacity: float
+    memory_capacity_mb: float
+    latitude: Optional[float]
+    longitude: Optional[float]
     model_config = {"from_attributes": True}
 
 
@@ -67,9 +79,14 @@ class TaskCreate(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     task_type: str = "compute"
     priority: int = Field(default=2, ge=1, le=5)
-    required_cpu: float = Field(gt=0, le=100)
-    required_memory: float = Field(gt=0, le=100)
+    required_cpu: float = Field(gt=0, le=128)
+    required_memory: float = Field(gt=0, le=1048576)
     required_bandwidth: float = Field(gt=0)
+    required_memory_mb: Optional[float] = Field(default=None, gt=0)
+    max_latency_ms: float = Field(default=100, gt=0, le=10000)
+    task_size_mb: float = Field(default=1, gt=0)
+    user_latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    user_longitude: Optional[float] = Field(default=None, ge=-180, le=180)
 
 
 class TaskOut(BaseModel):
@@ -82,6 +99,11 @@ class TaskOut(BaseModel):
     required_bandwidth: float
     status: str
     created_at: datetime
+    required_memory_mb: float
+    max_latency_ms: float
+    task_size_mb: float
+    user_latitude: Optional[float]
+    user_longitude: Optional[float]
     model_config = {"from_attributes": True}
 
 

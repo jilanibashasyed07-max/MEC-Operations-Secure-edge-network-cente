@@ -47,7 +47,7 @@ Set `GEMINI_API_KEY` in `backend/.env`. Gemini may analyze context and recommend
 
 ## Allocation algorithm
 
-Candidate nodes must be enabled, Online, and have sufficient CPU and memory. A deterministic score combines available CPU (30%), available memory (25%), bandwidth (25%), and latency (25%), with fallback rejection when no node qualifies.
+New tasks are allocated immediately in the FastAPI backend. Candidate nodes must be enabled and Online, satisfy CPU cores, available memory MB, bandwidth Mbps, and maximum latency constraints. The deterministic suitability score is 35% latency, 15% geographic distance, 20% available CPU, 15% available memory, and 15% available bandwidth. Geographic distance is supplemental and never the only selection factor. Unsuitable tasks remain `WAITING` and can be retried when resources change. The background simulator advances `ASSIGNED` tasks through `PROCESSING` to `COMPLETED` or `FAILED` for demonstration only.
 
 ## Security rules
 

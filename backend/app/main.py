@@ -41,6 +41,33 @@ async def lifespan(app: FastAPI):
                 connection.exec_driver_sql(
                     "ALTER TABLE security_events ADD COLUMN user_id INTEGER"
                 )
+            migrations = {
+                "edge_nodes": [
+                    ("cpu_capacity", "FLOAT NOT NULL DEFAULT 100"),
+                    ("memory_capacity_mb", "FLOAT NOT NULL DEFAULT 32768"),
+                    ("latitude", "FLOAT"),
+                    ("longitude", "FLOAT"),
+                ],
+                "tasks": [
+                    ("required_memory_mb", "FLOAT NOT NULL DEFAULT 0"),
+                    ("max_latency_ms", "FLOAT NOT NULL DEFAULT 100"),
+                    ("task_size_mb", "FLOAT NOT NULL DEFAULT 0"),
+                    ("user_latitude", "FLOAT"),
+                    ("user_longitude", "FLOAT"),
+                ],
+                "task_allocations": [
+                    ("user_id", "INTEGER"),
+                ],
+            }
+            for table, table_columns in migrations.items():
+                existing = connection.exec_driver_sql(f"PRAGMA table_info({table})").fetchall()
+                if existing:
+                    names = {column[1] for column in existing}
+                    for name, definition in table_columns:
+                        if name not in names:
+                            connection.exec_driver_sql(
+                                f"ALTER TABLE {table} ADD COLUMN {name} {definition}"
+                            )
     task = asyncio.create_task(simulation_loop(broadcast))
     yield
     task.cancel()

@@ -26,7 +26,7 @@ def test_admin_and_user_permissions():
             "required_bandwidth": 100,
         })
         assert submitted.status_code == 201
-        assert submitted.json()["status"] == "Pending"
+        assert submitted.json()["task"]["status"] in ("ASSIGNED", "WAITING")
 
         allocate = client.post("/api/tasks/1/allocate", headers=user)
         assert allocate.status_code == 403
