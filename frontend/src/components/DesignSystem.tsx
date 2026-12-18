@@ -24,3 +24,54 @@ export function StatusBadge({status,children}: {status:string;children?:React.Re
 export function EmptyState({title,description}: {title:string;description:string}) {
   return <div className="empty-state"><h3>{title}</h3><p>{description}</p></div>;
 }
+
+export const GOLDEN_CHART_COLORS = ["#D4AF37", "#BDB76B", "#CE8946", "#463B32", "#F2E8A5"];
+
+export function ChartLegend({items}:{items:{label:string;color:string}[]}) {
+  return <div className="chart-legend">{items.map(item=><span key={item.label}>
+    <i style={{background:item.color}}/> {item.label}
+  </span>)}</div>;
+}
+
+export function Heatmap({rows}:{rows:{label:string;values:number[]}[]}) {
+  return <div className="power-heatmap" role="img" aria-label="Simulated activity heatmap">
+    {rows.map(row=><div className="heatmap-row" key={row.label}>
+      <strong>{row.label}</strong>
+      <div>{row.values.map((value,i)=><span key={i} title={`${value}%`}
+        style={{background:`rgba(212,175,55,${Math.max(.12,Math.min(.95,value/100))})`}}>{value}</span>)}</div>
+    </div>)}
+  </div>;
+}
+
+export function Timeline({items}:{items:{title:string;detail:string;status:string;time:string}[]}) {
+  return <div className="power-timeline">
+    {items.slice(0,12).map((item,i)=><div className="timeline-item" key={`${item.title}-${i}`}>
+      <i/><div><strong>{item.title}</strong><span>{item.detail}</span><small>{item.time?new Date(item.time).toLocaleString():item.status}</small></div>
+    </div>)}
+  </div>;
+}
+
+export function NodeMap({nodes}:{nodes:{name:string;latitude?:number|null;longitude?:number|null;status:string}[]}) {
+  const withLocation=nodes.filter(n=>n.latitude!=null&&n.longitude!=null);
+  return <div className="power-node-map" role="img" aria-label="Edge node geographic map">
+    <div className="map-grid"/>
+    {withLocation.map((node,i)=>{
+      const left=15+((node.longitude||0)+180)%360/360*70;
+      const top=15+(90-(node.latitude||0))/180*70;
+      return <div className={`map-node ${node.status==="Online"?"healthy":"offline"}`}
+        key={node.name} style={{left:`${left}%`,top:`${top}%`}} title={node.name}>
+        <i/><span>{node.name}</span>
+      </div>;
+    })}
+  </div>;
+}
+
+export function Waterfall({items}:{items:{label:string;value:number}[]}) {
+  return <div className="power-waterfall">
+    {items.map((item,i)=><div key={item.label}>
+      <span>{item.label}</span><i style={{height:`${Math.max(8,Math.min(100,Math.abs(item.value)))}%`,
+        background:item.value>=0?"#D4AF37":"#CE8946"}}/>
+      <strong>{item.value>0?"+":""}{item.value}</strong>
+    </div>)}
+  </div>;
+}

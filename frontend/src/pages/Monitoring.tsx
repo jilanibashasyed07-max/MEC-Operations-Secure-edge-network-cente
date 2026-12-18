@@ -1,8 +1,8 @@
 import { useEffect,useState } from "react";
 import { Activity, Cpu, Gauge, RadioTower, MemoryStick, PackageCheck, TriangleAlert, Network } from "lucide-react";
-import { AreaChart,Area,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,BarChart,Bar } from "recharts";
+import { ScatterChart,Scatter,XAxis,YAxis,ZAxis,Tooltip,ResponsiveContainer,RadarChart,PolarGrid,PolarAngleAxis,PolarRadiusAxis,Radar,RadialBarChart,RadialBar } from "recharts";
 import { api } from "../services/api";
-import { ChartCard, EmptyState, MetricCard, PageHeader } from "../components/DesignSystem";
+import { ChartCard, EmptyState, MetricCard, PageHeader, Heatmap } from "../components/DesignSystem";
 
 export default function Monitoring(){
  const [metric,setMetric]=useState<any>({});
@@ -29,14 +29,57 @@ export default function Monitoring(){
  <div className="metric-grid">{metrics.map(m=><MetricCard key={m.label} icon={m.icon} label={m.label} value={m.value} tone={m.tone}/>)}</div>
  {history.length===0?<EmptyState title="No telemetry history" description="Simulated metrics will appear after the network simulator records a sample."/>:
  <div className="chart-grid chart-grid-2">
-  <ChartCard title="Latency over time" subtitle="Milliseconds" className="wide"><ResponsiveContainer width="100%" height={280}>
-   <LineChart data={history}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="created_at" hide/><YAxis unit=" ms"/><Tooltip/><Line type="monotone" dataKey="average_latency" name="Latency" stroke="#D4AF37" strokeWidth={3} dot={false}/></LineChart></ResponsiveContainer></ChartCard>
-  <ChartCard title="Bandwidth utilization" subtitle="Percent" className="wide"><ResponsiveContainer width="100%" height={280}>
-   <AreaChart data={history}><defs><linearGradient id="bandwidthFill" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#CE8946" stopOpacity={.28}/><stop offset="95%" stopColor="#CE8946" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="created_at" hide/><YAxis unit="%"/><Tooltip/><Area type="monotone" dataKey="bandwidth_usage" name="Bandwidth" stroke="#CE8946" fill="url(#bandwidthFill)"/></AreaChart></ResponsiveContainer></ChartCard>
+  <ChartCard title="Latency versus active connections" subtitle="Scatter distribution">
+   <ResponsiveContainer width="100%" height={280}>
+    <ScatterChart><XAxis type="number" dataKey="average_latency" name="Latency" unit=" ms"/><YAxis type="number" dataKey="active_connections" name="Connections"/><ZAxis type="number" dataKey="bandwidth_usage" range={[80,260]} name="Bandwidth"/>
+     <Tooltip cursor={{stroke:"#D4AF37",strokeDasharray:"3 3"}}/><Scatter name="Simulated samples" data={history} fill="#D4AF37"/>
+    </ScatterChart>
+   </ResponsiveContainer>
+  </ChartCard>
+  <ChartCard title="Network health gauges" subtitle="Current simulated usage">
+   <div className="gauge-grid">
+    {[{name:"Bandwidth",value:metric.bandwidth_usage||0},{name:"Packet loss",value:Math.min(100,(metric.packet_loss||0)*10)},{name:"Health",value:Math.max(0,100-(metric.average_latency||0))}].map(g=>
+     <ResponsiveContainer key={g.name} width="33%" height={220}>
+      <RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:g.name,value:g.value,fill:g.name==="Packet loss"?"#CE8946":"#D4AF37"}]} startAngle={210} endAngle={-30}>
+       <RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/>
+      </RadialBarChart>
+     </ResponsiveContainer>)}
+   </div>
+  </ChartCard>
  </div>}
  <div className="chart-grid chart-grid-2">
-  <ChartCard title="CPU utilization by node" subtitle="Percent"><ResponsiveContainer width="100%" height={260}><BarChart data={utilization}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name"/><YAxis unit="%"/><Tooltip/><Bar dataKey="cpu" name="CPU" fill="#D4AF37" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
-  <ChartCard title="Memory utilization by node" subtitle="Percent"><ResponsiveContainer width="100%" height={260}><BarChart data={utilization}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name"/><YAxis unit="%"/><Tooltip/><Bar dataKey="memory" name="Memory" fill="#BDB76B" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
+  <ChartCard title="Node resource radar" subtitle="CPU and memory profile">
+   <ResponsiveContainer width="100%" height={260}>
+    <RadarChart data={utilization.map(n=>({name:n.name,cpu:n.cpu,memory:n.memory}))}>
+     <PolarGrid/><PolarAngleAxis dataKey="name"/><PolarRadiusAxis domain={[0,100]}/>
+     <Radar name="CPU" dataKey="cpu" stroke="#D4AF37" fill="#D4AF37" fillOpacity={.35}/>
+     <Radar name="Memory" dataKey="memory" stroke="#CE8946" fill="#CE8946" fillOpacity={.18}/><Tooltip/>
+    </RadarChart>
+   </ResponsiveContainer>
+  </ChartCard>
+  <ChartCard title="Resource and latency bubble map" subtitle="Bubble size represents bandwidth">
+   <ResponsiveContainer width="100%" height={260}>
+    <ScatterChart><XAxis type="number" dataKey="cpu" name="CPU" unit="%"/><YAxis type="number" dataKey="memory" name="Memory" unit="%"/><ZAxis type="number" range={[120,420]} dataKey="bandwidth" name="Bandwidth"/>
+     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,bandwidth:n.bandwidth_mbps}))} fill="#D4AF37"/>
+    </ScatterChart>
+   </ResponsiveContainer>
+  </ChartCard>
+ </div>
+ <div className="chart-grid chart-grid-2">
+  <ChartCard title="Network activity heatmap" subtitle="Simulated recent utilization">
+   <Heatmap rows={[
+    {label:"Incoming",values:history.slice(-12).map(h=>Math.min(100,Math.round(h.incoming_traffic/60)))},
+    {label:"Outgoing",values:history.slice(-12).map(h=>Math.min(100,Math.round(h.outgoing_traffic/60)))},
+    {label:"Bandwidth",values:history.slice(-12).map(h=>Math.round(h.bandwidth_usage||0))},
+   ]}/>
+  </ChartCard>
+  <ChartCard title="Latency versus resource scatter" subtitle="Node workload distribution">
+   <ResponsiveContainer width="100%" height={260}>
+    <ScatterChart><XAxis type="number" dataKey="latency" name="Latency" unit=" ms"/><YAxis type="number" dataKey="cpu" name="CPU" unit="%"/><ZAxis type="number" dataKey="memory" range={[80,320]} name="Memory"/>
+     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,latency:n.latency_ms,cpu:n.cpu_utilization,memory:n.memory_utilization}))} fill="#CE8946"/>
+    </ScatterChart>
+   </ResponsiveContainer>
+  </ChartCard>
  </div>
  </>;
 }

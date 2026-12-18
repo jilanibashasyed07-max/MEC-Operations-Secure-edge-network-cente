@@ -1,8 +1,8 @@
 import { useEffect,useMemo,useState } from "react";
 import { Cpu, MapPin, MemoryStick, Server, Search } from "lucide-react";
-import { BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer } from "recharts";
+import { RadarChart,PolarGrid,PolarAngleAxis,PolarRadiusAxis,Radar,Tooltip,ResponsiveContainer,RadialBarChart,RadialBar,Legend,ScatterChart,Scatter,XAxis,YAxis,ZAxis,Treemap } from "recharts";
 import { api } from "../services/api";
-import { ChartCard, EmptyState, PageHeader, StatusBadge } from "../components/DesignSystem";
+import { ChartCard, EmptyState, PageHeader, StatusBadge, NodeMap } from "../components/DesignSystem";
 
 export default function Nodes(){
  const role=(JSON.parse(localStorage.getItem("mec_user")||"{}").role||"user").toLowerCase();
@@ -29,6 +29,7 @@ export default function Nodes(){
  }
  const filtered=useMemo(()=>nodes.filter(n=>`${n.name} ${n.location} ${n.ip_address}`.toLowerCase().includes(search.toLowerCase())),[nodes,search]);
  const utilization=filtered.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization}));
+ const gauges=filtered.slice(0,6).map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,fill:n.cpu_utilization>85?"#B91C1C":"#D4AF37"}));
  return <>
  <PageHeader title="Edge Nodes" description="Manage and monitor the health of simulated edge infrastructure"/>
  {role==="admin"&&<form className="card form-grid" onSubmit={add}>
@@ -44,9 +45,37 @@ export default function Nodes(){
  </form>}
  <div className="toolbar"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search nodes, location or IP"/></div></div>
  {utilization.length>0&&<div className="chart-grid chart-grid-2">
-  <ChartCard title="CPU utilization per node" subtitle="Percentage"><ResponsiveContainer width="100%" height={250}><BarChart data={utilization}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis unit="%"/><Tooltip/><Bar dataKey="cpu" name="CPU" fill="#D4AF37" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
-  <ChartCard title="Memory utilization per node" subtitle="Percentage"><ResponsiveContainer width="100%" height={250}><BarChart data={utilization}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis unit="%"/><Tooltip/><Bar dataKey="memory" name="Memory" fill="#BDB76B" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
+  <ChartCard title="Node resource radar" subtitle="CPU and memory profile"><ResponsiveContainer width="100%" height={250}>
+   <RadarChart data={utilization.map(n=>({name:n.name,cpu:n.cpu,memory:n.memory}))}><PolarGrid/><PolarAngleAxis dataKey="name"/><PolarRadiusAxis domain={[0,100]}/>
+    <Radar name="CPU" dataKey="cpu" stroke="#D4AF37" fill="#D4AF37" fillOpacity={.35}/><Radar name="Memory" dataKey="memory" stroke="#CE8946" fill="#CE8946" fillOpacity={.18}/><Tooltip/>
+   </RadarChart></ResponsiveContainer></ChartCard>
+  <ChartCard title="Node resource treemap" subtitle="Relative utilization">
+   <ResponsiveContainer width="100%" height={250}><Treemap data={utilization.map(n=>({name:n.name,size:Math.max(1,n.cpu+n.memory)}))} dataKey="size" stroke="#FDFBD4"><Tooltip/></Treemap></ResponsiveContainer>
+  </ChartCard>
  </div>}
+ <div className="chart-grid chart-grid-2">
+  <ChartCard title="Node capacity bubble map" subtitle="CPU, memory and bandwidth">
+   <ResponsiveContainer width="100%" height={280}>
+    <ScatterChart><XAxis type="number" dataKey="cpu" name="CPU" unit="%"/><YAxis type="number" dataKey="memory" name="Memory" unit="%"/><ZAxis type="number" dataKey="bandwidth" name="Bandwidth" range={[100,500]}/>
+     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,bandwidth:n.bandwidth_mbps}))} fill="#D4AF37"/>
+    </ScatterChart>
+   </ResponsiveContainer>
+  </ChartCard>
+  <ChartCard title="Geographic node distribution" subtitle="Simulated coordinates">
+   <NodeMap nodes={nodes}/>
+  </ChartCard>
+ </div>
+  {gauges.length>0&&<div className="chart-grid chart-grid-3">
+   {gauges.slice(0,3).map(node=><ChartCard key={node.name} title={node.name} subtitle="Node health gauge">
+    <ResponsiveContainer width="100%" height={220}>
+     <RadialBarChart cx="50%" cy="55%" innerRadius="72%" outerRadius="100%" data={[{name:"CPU",value:node.cpu,fill:node.fill},{name:"Memory",value:node.memory,fill:"#BDB76B"}]} startAngle={210} endAngle={-30}>
+      <RadialBar dataKey="value" background={{fill:"#F0E8C7"}} cornerRadius={8}/>
+      <Tooltip formatter={(value:any,name:any)=>[`${Number(value).toFixed(1)}%`,name]}/>
+      <Legend iconType="circle" formatter={()=>`${node.cpu.toFixed(1)}% CPU · ${node.memory.toFixed(1)}% memory`}/>
+     </RadialBarChart>
+    </ResponsiveContainer>
+   </ChartCard>)}
+  </div>}
  {filtered.length===0?<EmptyState title="No edge nodes found" description="Try a different search or add a new simulated node."/>:
  <div className="table-card card"><div className="table-scroll"><table><thead><tr><th>Node</th><th>Location</th><th>Status</th><th><Cpu size={14}/> CPU</th><th><MemoryStick size={14}/> Memory</th><th><Server size={14}/> Capacity</th><th>Actions</th></tr></thead><tbody>
  {filtered.map(n=><tr key={n.id}>

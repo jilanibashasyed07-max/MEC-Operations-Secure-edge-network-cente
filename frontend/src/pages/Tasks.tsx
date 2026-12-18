@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import { CalendarGrid, KanbanBoard, PriorityPill } from "../components/WorkspaceMotion";
-import { BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,PieChart,Pie,Cell } from "recharts";
+import { Tooltip,ResponsiveContainer,PieChart,Pie,Cell,RadialBarChart,RadialBar } from "recharts";
 import { ChartCard, PageHeader } from "../components/DesignSystem";
 
 export default function Tasks() {
@@ -132,9 +132,46 @@ export default function Tasks() {
       {eligible.map(n=><tr key={n.node_id} style={n.eligible?{}:{opacity:.65}}><td><strong>{n.name}</strong></td><td>{n.location}</td><td>{n.available_cpu} cores</td><td>{n.available_memory_mb} MB</td><td>{n.latency_ms} ms</td><td>{n.score}/100</td><td><span className={`badge ${n.eligible?"green":"red"}`}>{n.eligible?"Eligible":n.exclusion_reasons.join(", ")}</span></td></tr>)}
     </tbody></table></div>}
 
-    {tasks.length>0&&<div className="chart-grid chart-grid-2">
-      <ChartCard title="Task processing status" subtitle="Current database status"><ResponsiveContainer width="100%" height={240}><BarChart data={statusDistribution}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:10}}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="value" name="Tasks" fill="#D4AF37" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
+    {tasks.length>0&&<div className="chart-grid chart-grid-3">
+      <ChartCard title="Task processing status" subtitle="Radial status distribution">
+       <ResponsiveContainer width="100%" height={240}><RadialBarChart cx="50%" cy="55%" innerRadius="45%" outerRadius="100%" data={statusDistribution.map((item,i)=>({name:item.name,value:item.value,fill:["#D4AF37","#BDB76B","#CE8946","#463B32","#B91C1C"][i]}))} startAngle={210} endAngle={-30}>
+        <RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/>
+       </RadialBarChart></ResponsiveContainer>
+      </ChartCard>
       <ChartCard title="Task allocation distribution" subtitle="By selected edge node"><ResponsiveContainer width="100%" height={240}><PieChart><Pie data={nodeDistribution} dataKey="value" nameKey="name" innerRadius={55} outerRadius={82} paddingAngle={3}>{nodeDistribution.map((_,i)=><Cell key={i} fill={["#D4AF37","#BDB76B","#CE8946","#FDFBD4","#463B32"][i%5]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></ChartCard>
+      <ChartCard title="Task lifecycle funnel" subtitle="Current stage volume">
+       <div className="task-funnel">
+        {[
+          {stage:"Submitted",value:tasks.length},
+          {stage:"Assigned",value:tasks.filter(t=>["ASSIGNED","PROCESSING","COMPLETED"].includes(t.status)).length},
+          {stage:"Processing",value:tasks.filter(t=>["PROCESSING","COMPLETED"].includes(t.status)).length},
+          {stage:"Completed",value:tasks.filter(t=>t.status==="COMPLETED").length},
+        ].map((item,i)=><div key={item.stage} style={{width:`${100-i*12}%`}}><span>{item.stage}</span><strong>{item.value}</strong></div>)}
+       </div>
+      </ChartCard>
+       <ChartCard title="Task allocation flow" subtitle="Submitted tasks to selected nodes" className="chart-full">
+        <svg className="task-sankey" viewBox="0 0 700 260" role="img" aria-label="Task allocation flow">
+          <defs>
+           <linearGradient id="taskFlowGold" x1="0" x2="1"><stop offset="0" stopColor="#D4AF37"/><stop offset="1" stopColor="#CE8946"/></linearGradient>
+          </defs>
+          <rect x="20" y="105" width="150" height="50" rx="10" fill="#D4AF37" stroke="#463B32"/>
+          <text x="95" y="126" textAnchor="middle" fill="#463B32" fontSize="12">Submitted</text>
+          <text x="95" y="145" textAnchor="middle" fill="#463B32" fontSize="11">{tasks.length}</text>
+          <rect x="275" y="105" width="150" height="50" rx="10" fill="#BDB76B" stroke="#463B32"/>
+          <text x="350" y="126" textAnchor="middle" fill="#463B32" fontSize="12">Processing</text>
+          <text x="350" y="145" textAnchor="middle" fill="#463B32" fontSize="11">{tasks.filter(t=>t.status==="PROCESSING").length}</text>
+          {nodeDistribution.slice(0,4).map((node,i)=>{
+            const y=24+i*58;
+            return <g key={`${node.name}-${i}`}>
+              <path d={`M170 130 C220 130 225 ${y+22} 275 ${y+22}`} fill="none" stroke="url(#taskFlowGold)" strokeWidth={Math.max(3,Math.min(16,node.value*4))} opacity=".55"/>
+              <rect x="525" y={y} width="155" height="44" rx="9" fill="#FFFDF4" stroke="#D8CDA8"/>
+              <text x="602" y={y+18} textAnchor="middle" fill="#463B32" fontSize="11">{node.name}</text>
+              <text x="602" y={y+34} textAnchor="middle" fill="#756A5F" fontSize="10">{node.value} tasks</text>
+              <path d={`M425 ${y+22} C470 ${y+22} 480 ${y+22} 525 ${y+22}`} fill="none" stroke="#CE8946" strokeWidth={Math.max(3,Math.min(16,node.value*4))} opacity=".55"/>
+            </g>;
+          })}
+        </svg>
+       </ChartCard>
     </div>}
     <div className="workspace-section">
       <section className="card chart-card">

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Activity, Cpu, Gauge, RadioTower, ShieldAlert, Zap } from "lucide-react";
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid } from "recharts";
+import { RadarChart,PolarGrid,PolarAngleAxis,PolarRadiusAxis,Radar,Tooltip,ResponsiveContainer,PieChart,Pie,Cell,Treemap,RadialBarChart,RadialBar } from "recharts";
 import { api } from "../services/api";
 import { CalendarGrid, ProgressBar } from "../components/WorkspaceMotion";
-import { ChartCard, MetricCard, PageHeader } from "../components/DesignSystem";
+import { ChartCard, MetricCard, PageHeader, GOLDEN_CHART_COLORS, NodeMap, Heatmap } from "../components/DesignSystem";
 
 export default function Dashboard(){
  const [summary,setSummary]=useState<any>({});
@@ -28,6 +28,14 @@ export default function Dashboard(){
  ];
  const completed=tasks.filter(t=>t.status==="COMPLETED").length;
  const progress=tasks.length?Math.round(completed/tasks.length*100):0;
+ const taskStatus=[
+  {name:"Assigned",value:tasks.filter(t=>t.status==="ASSIGNED").length},
+  {name:"Processing",value:tasks.filter(t=>t.status==="PROCESSING").length},
+  {name:"Completed",value:completed},
+  {name:"Waiting",value:tasks.filter(t=>t.status==="WAITING").length},
+  {name:"Failed",value:tasks.filter(t=>t.status==="FAILED").length},
+ ].filter(item=>item.value>0);
+ const nodeHealth=(analytics.latency_by_node||[]).map((node:any)=>({name:node.name,latency:node.latency||0}));
  return <>
  <PageHeader title="Operations Dashboard" description="Real-time simulated mobile edge network" actions={<button className="secondary" onClick={load}>Refresh</button>}/>
  <div className="metric-grid">
@@ -37,15 +45,48 @@ export default function Dashboard(){
   })}
  </div>
  <div className="chart-grid chart-grid-2">
-  <ChartCard title="Network throughput" subtitle="Incoming and outgoing traffic">
+  <ChartCard title="Network performance radar" subtitle="Latest simulated node profile">
    <ResponsiveContainer width="100%" height={260}>
-    <AreaChart data={analytics.traffic}><defs><linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--accent)" stopOpacity={.35}/><stop offset="95%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs>
-    <CartesianGrid strokeDasharray="3 3" stroke="#E4DBB3"/><XAxis dataKey="time" hide/><YAxis/><Tooltip/><Area type="monotone" dataKey="incoming" stroke="#D4AF37" fill="url(#cyan)"/><Area type="monotone" dataKey="outgoing" stroke="#CE8946" fill="none"/></AreaChart></ResponsiveContainer>
+    <RadarChart data={(analytics.latency_by_node||[]).map((n:any,i:number)=>({name:n.name,latency:Math.max(20,100-n.latency),capacity:summary.average_cpu?100-summary.average_cpu:70+i*5,health:summary.online_nodes?100-(i*8):60}))}>
+     <PolarGrid/><PolarAngleAxis dataKey="name"/><PolarRadiusAxis angle={30} domain={[0,100]}/>
+     <Radar name="Latency health" dataKey="latency" stroke="#D4AF37" fill="#D4AF37" fillOpacity={.30}/>
+     <Radar name="Capacity" dataKey="capacity" stroke="#CE8946" fill="#CE8946" fillOpacity={.16}/><Tooltip/>
+    </RadarChart>
+   </ResponsiveContainer>
   </ChartCard>
-  <ChartCard title="Latency by edge node" subtitle="Simulated latency in milliseconds">
-   <ResponsiveContainer width="100%" height={260}><BarChart data={analytics.latency_by_node}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name"/><YAxis/><Tooltip/><Bar dataKey="latency" fill="var(--accent)" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>
+  <ChartCard title="Workload treemap" subtitle="Task share by node">
+   <ResponsiveContainer width="100%" height={260}>
+    <Treemap data={(analytics.latency_by_node||[]).map((n:any,i:number)=>({name:n.name,size:Math.max(1,Number(n.latency||0)+i*10)}))}
+     dataKey="size" stroke="#FDFBD4" fill="#D4AF37"><Tooltip/></Treemap>
+   </ResponsiveContainer>
   </ChartCard>
  </div>
+  <div className="chart-grid chart-grid-3">
+   <ChartCard title="Task lifecycle" subtitle="Status distribution">
+    <ResponsiveContainer width="100%" height={240}>
+     <PieChart><Pie data={taskStatus} dataKey="value" nameKey="name" innerRadius={55} outerRadius={88} paddingAngle={3}
+       label={({name,value})=>`${name}: ${value}`}>
+       {taskStatus.map((_,i)=><Cell key={i} fill={GOLDEN_CHART_COLORS[i%GOLDEN_CHART_COLORS.length]}/>)}
+     </Pie><Tooltip/></PieChart>
+    </ResponsiveContainer>
+   </ChartCard>
+   <ChartCard title="Network health gauge" subtitle="Current simulated health">
+    <ResponsiveContainer width="100%" height={240}>
+     <RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Health",value:Math.max(0,Math.min(100,100-(summary.average_latency||0))),fill:"#D4AF37"}]} startAngle={210} endAngle={-30}>
+      <PolarGrid/><RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/>
+     </RadialBarChart>
+    </ResponsiveContainer>
+   </ChartCard>
+   <ChartCard title="Node availability" subtitle="Online versus offline">
+    <ResponsiveContainer width="100%" height={240}>
+     <PieChart><Pie data={[
+       {name:"Online",value:summary.online_nodes||0},{name:"Offline",value:summary.offline_nodes||0}
+     ]} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={4}>
+       <Cell fill="#D4AF37"/><Cell fill="#463B32"/>
+     </Pie><Tooltip/></PieChart>
+    </ResponsiveContainer>
+   </ChartCard>
+  </div>
  <div className="dashboard-bottom-grid">
   <ChartCard title="Task progress" subtitle="Completed tasks"><ProgressBar label="Completed" value={progress} totalLabel={`${completed} of ${tasks.length} tasks completed`}/></ChartCard>
   <CalendarGrid activities={[...tasks.map(t=>({created_at:t.created_at})),...events.map(e=>({created_at:e.created_at}))]}/>

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import { Boxes, Gauge, ShieldCheck, FileChartColumn } from "lucide-react";
 import { CalendarGrid, ProgressBar } from "../components/WorkspaceMotion";
-import { ChartCard, MetricCard, PageHeader } from "../components/DesignSystem";
+import { ChartCard, MetricCard, PageHeader, GOLDEN_CHART_COLORS } from "../components/DesignSystem";
+import { PieChart,Pie,Cell,ResponsiveContainer,Tooltip,RadialBarChart,RadialBar } from "recharts";
 
 export default function UserDashboard() {
  const [summary,setSummary]=useState<any>({});
@@ -18,6 +19,13 @@ export default function UserDashboard() {
  ];
  const completed=tasks.filter(t=>t.status==="COMPLETED").length;
  const progress=tasks.length?Math.round(completed/tasks.length*100):0;
+ const statusData=[
+  {name:"Assigned",value:tasks.filter(t=>t.status==="ASSIGNED").length},
+  {name:"Processing",value:tasks.filter(t=>t.status==="PROCESSING").length},
+  {name:"Completed",value:completed},
+  {name:"Waiting",value:tasks.filter(t=>t.status==="WAITING").length},
+  {name:"Failed",value:tasks.filter(t=>t.status==="FAILED").length},
+ ].filter(item=>item.value>0);
  return <>
  <PageHeader title="User Dashboard" description="Your tasks, permitted network statistics and reports"/>
  <div className="metric-grid">
@@ -29,6 +37,23 @@ export default function UserDashboard() {
  <div className="chart-grid chart-grid-2">
   <ChartCard title="My task progress" subtitle="Completed tasks"><ProgressBar label="Completed" value={progress} totalLabel={`${completed} of ${tasks.length} tasks completed`}/></ChartCard>
   <ChartCard title="Permitted network performance" subtitle="Simulated metrics"><div className="network-values"><div><span>Average latency</span><strong>{summary.average_latency||0} ms</strong></div><div><span>Packet loss</span><strong>{summary.packet_loss||0}%</strong></div></div></ChartCard>
+ </div>
+ <div className="chart-grid chart-grid-2">
+  <ChartCard title="My task status" subtitle="Personal task distribution">
+   <ResponsiveContainer width="100%" height={260}>
+    <PieChart><Pie data={statusData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={3}
+      label={({name,value})=>`${name}: ${value}`}>
+      {statusData.map((_,i)=><Cell key={i} fill={GOLDEN_CHART_COLORS[i%GOLDEN_CHART_COLORS.length]}/>)}
+    </Pie><Tooltip/></PieChart>
+   </ResponsiveContainer>
+  </ChartCard>
+  <ChartCard title="Personal activity" subtitle="Current task counts">
+   <ResponsiveContainer width="100%" height={260}>
+    <RadialBarChart cx="50%" cy="55%" innerRadius="45%" outerRadius="100%" data={statusData.map((item,i)=>({name:item.name,value:item.value,fill:GOLDEN_CHART_COLORS[i]}))} startAngle={210} endAngle={-30}>
+     <RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/>
+    </RadialBarChart>
+   </ResponsiveContainer>
+  </ChartCard>
  </div>
  <CalendarGrid activities={tasks.map(t=>({created_at:t.created_at}))}/>
  </>;

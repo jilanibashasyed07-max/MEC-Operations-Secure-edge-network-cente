@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../services/api";
-import { BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid } from "recharts";
+import { RadarChart,PolarGrid,PolarAngleAxis,PolarRadiusAxis,Radar,Tooltip,ResponsiveContainer,RadialBarChart,RadialBar } from "recharts";
+import { Heatmap,Waterfall } from "../components/DesignSystem";
 
 export default function WhatIfSimulator(){
  const [running,setRunning]=useState(false);
@@ -33,7 +34,21 @@ export default function WhatIfSimulator(){
  </div>
  {r&&<><div className="stats">
   {[["Allocated",r.allocated_tasks],["Waiting",r.waiting_tasks],["Failed",r.failed_allocations],["Average latency",`${r.average_latency} ms`],["CPU",`${r.average_cpu}%`],["Memory",`${r.average_memory}%`]].map(([l,v])=><div className="stat card" key={l as string}><div><span>{l}</span><strong>{v}</strong></div></div>)}
- </div> <section className="card chart-card"><h2>Before versus after task outcomes</h2><ResponsiveContainer width="100%" height={280}><BarChart data={chart}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="name"/><YAxis/><Tooltip/><Bar dataKey="value" fill="#D4AF37"/></BarChart></ResponsiveContainer></section>
- <section className="card chart-card"><h2>Network conditions</h2><p>Initial: {r.initial.node_count} nodes, {r.initial.cpu_utilization}% CPU, {r.initial.latency_ms} ms latency</p><p>Modified: {r.modified.node_count} nodes, {r.modified.cpu_utilization}% CPU, {r.modified.latency_ms} ms latency</p></section></>}
+ </div>
+ <div className="chart-grid chart-grid-3">
+  <section className="card chart-card"><h2>Before/after gauges</h2><div className="gauge-grid">
+   <ResponsiveContainer width="50%" height={220}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"CPU",value:r.initial.cpu_utilization,fill:"#D4AF37"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/></RadialBarChart></ResponsiveContainer>
+   <ResponsiveContainer width="50%" height={220}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Memory",value:r.modified.memory_utilization,fill:"#CE8946"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/></RadialBarChart></ResponsiveContainer>
+  </div></section>
+  <section className="card chart-card"><h2>Resource heatmap</h2><Heatmap rows={[
+   {label:"CPU",values:[r.initial.cpu_utilization,r.modified.cpu_utilization,r.average_cpu]},
+   {label:"Memory",values:[r.initial.memory_utilization,r.modified.memory_utilization,r.average_memory]},
+   {label:"Latency",values:[r.initial.latency_ms,r.modified.latency_ms,r.average_latency]},
+  ]}/></section>
+  <section className="card chart-card"><h2>Workload waterfall</h2><Waterfall items={[
+   {label:"Initial",value:r.initial.node_count},{label:"Allocated",value:r.allocated_tasks},{label:"Waiting",value:r.waiting_tasks},{label:"Failed",value:-r.failed_allocations},
+  ]}/></section>
+ </div>
+ </>}
  </>
 }

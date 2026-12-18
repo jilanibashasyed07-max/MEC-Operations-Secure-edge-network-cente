@@ -1,8 +1,8 @@
 import { useEffect,useMemo,useState } from "react";
 import { Bell, ShieldCheck } from "lucide-react";
-import { BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,PieChart,Pie,Cell,LineChart,Line } from "recharts";
+import { PieChart,Pie,Cell,Tooltip,ResponsiveContainer } from "recharts";
 import { api } from "../services/api";
-import { ChartCard, EmptyState, PageHeader, StatusBadge } from "../components/DesignSystem";
+import { ChartCard, EmptyState, PageHeader, StatusBadge, Heatmap, Timeline } from "../components/DesignSystem";
 
 const colors=["#B91C1C","#CE8946","#D4AF37","#BDB76B"];
 export default function Security(){
@@ -22,9 +22,15 @@ export default function Security(){
  {events.length===0?<EmptyState title="No security events" description="No rule-based incidents have been recorded."/>:
  <>
  <div className="chart-grid chart-grid-3">
-  <ChartCard title="Events over time" subtitle="Most recent incidents"><ResponsiveContainer width="100%" height={220}><LineChart data={timeline}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" hide/><YAxis allowDecimals={false}/><Tooltip/><Line type="monotone" dataKey="count" stroke="#D4AF37" strokeWidth={3} dot={{r:3}}/></LineChart></ResponsiveContainer></ChartCard>
+  <ChartCard title="Incident timeline" subtitle="Most recent incidents">
+   <Timeline items={events.slice(0,12).map(e=>({title:e.event_type,detail:e.description,status:e.status,time:e.created_at}))}/>
+  </ChartCard>
   <ChartCard title="Threat severity" subtitle="Distribution"><ResponsiveContainer width="100%" height={220}><PieChart><Pie data={severity} dataKey="value" nameKey="name" innerRadius={48} outerRadius={78} paddingAngle={3}>{severity.map((_,i)=><Cell key={i} fill={colors[i]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></ChartCard>
-  <ChartCard title="Event categories" subtitle="Rule matches"><ResponsiveContainer width="100%" height={220}><BarChart data={categories} layout="vertical"><CartesianGrid strokeDasharray="3 3" horizontal={false}/><XAxis type="number" allowDecimals={false}/><YAxis type="category" dataKey="name" width={120} tick={{fontSize:10}}/><Tooltip/><Bar dataKey="value" fill="#CE8946" radius={[0,6,6,0]}/></BarChart></ResponsiveContainer></ChartCard>
+  <ChartCard title="Security activity heatmap" subtitle="Recent incident intensity">
+   <Heatmap rows={[{label:"High",values:events.slice(0,12).map(e=>e.severity==="High"?85:15)},
+     {label:"Medium",values:events.slice(0,12).map(e=>e.severity==="Medium"?65:15)},
+     {label:"Low",values:events.slice(0,12).map(e=>e.severity==="Low"?45:10)}]}/>
+  </ChartCard>
  </div>
  <div className="table-card card"><div className="table-scroll"><table><thead><tr><th>Event</th><th>Severity</th><th>Source IP</th><th>Description</th><th>Status</th></tr></thead><tbody>
  {events.map(e=><tr key={e.id}><td><strong>{e.event_type}</strong></td><td><StatusBadge status={e.severity}/></td><td>{e.source_ip}</td><td>{e.description}</td><td><StatusBadge status={e.status}/></td></tr>)}
