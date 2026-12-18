@@ -16,6 +16,11 @@ def login(client, email, password):
 
 def test_failover_reassigns_task():
     db=SessionLocal()
+    db.query(TaskAllocation).delete()
+    db.query(FailoverEvent).delete()
+    db.query(Task).delete()
+    db.query(EdgeNode).delete()
+    db.commit()
     failed=EdgeNode(name="Failover-Test-Failed",ip_address="10.1.1.1",location="Test",
                     cpu_capacity=8,memory_capacity_mb=16384,cpu_utilization=20,memory_utilization=20,
                     bandwidth_mbps=1000,latency_ms=10,status="Offline",enabled=False)
@@ -39,11 +44,31 @@ def test_failover_reassigns_task():
     db.query(Task).filter(Task.id==task.id).delete()
     db.query(EdgeNode).filter(EdgeNode.id.in_([failed.id,replacement.id])).delete()
     db.commit()
+    db.add_all([
+        EdgeNode(name="MEC-North-01", ip_address="10.10.1.11", location="North Zone", cpu_capacity=8,
+                 memory_capacity_mb=16384, cpu_utilization=42, memory_utilization=38,
+                 bandwidth_mbps=1000, latency_ms=12, status="Online", enabled=True,
+                 latitude=28.6139, longitude=77.2090),
+        EdgeNode(name="MEC-Central-01", ip_address="10.10.2.11", location="Central Zone", cpu_capacity=12,
+                 memory_capacity_mb=32768, cpu_utilization=58, memory_utilization=51,
+                 bandwidth_mbps=850, latency_ms=18, status="Online", enabled=True,
+                 latitude=23.0225, longitude=72.5714),
+        EdgeNode(name="MEC-South-01", ip_address="10.10.3.11", location="South Zone", cpu_capacity=8,
+                 memory_capacity_mb=16384, cpu_utilization=71, memory_utilization=64,
+                 bandwidth_mbps=700, latency_ms=24, status="Online", enabled=True,
+                 latitude=13.0827, longitude=80.2707),
+    ])
+    db.commit()
     db.close()
 
 
 def test_failover_waits_without_replacement():
     db=SessionLocal()
+    db.query(TaskAllocation).delete()
+    db.query(FailoverEvent).delete()
+    db.query(Task).delete()
+    db.query(EdgeNode).delete()
+    db.commit()
     failed=EdgeNode(name="Failover-No-Replacement",ip_address="10.2.1.1",location="Test",
                     cpu_capacity=8,memory_capacity_mb=16384,cpu_utilization=20,memory_utilization=20,
                     bandwidth_mbps=1000,latency_ms=10,status="Offline",enabled=False)
@@ -62,6 +87,21 @@ def test_failover_waits_without_replacement():
     db.query(FailoverEvent).filter(FailoverEvent.task_id==task.id).delete()
     db.query(Task).filter(Task.id==task.id).delete()
     db.query(EdgeNode).filter(EdgeNode.id==failed.id).delete()
+    db.commit()
+    db.add_all([
+        EdgeNode(name="MEC-North-01", ip_address="10.10.1.11", location="North Zone", cpu_capacity=8,
+                 memory_capacity_mb=16384, cpu_utilization=42, memory_utilization=38,
+                 bandwidth_mbps=1000, latency_ms=12, status="Online", enabled=True,
+                 latitude=28.6139, longitude=77.2090),
+        EdgeNode(name="MEC-Central-01", ip_address="10.10.2.11", location="Central Zone", cpu_capacity=12,
+                 memory_capacity_mb=32768, cpu_utilization=58, memory_utilization=51,
+                 bandwidth_mbps=850, latency_ms=18, status="Online", enabled=True,
+                 latitude=23.0225, longitude=72.5714),
+        EdgeNode(name="MEC-South-01", ip_address="10.10.3.11", location="South Zone", cpu_capacity=8,
+                 memory_capacity_mb=16384, cpu_utilization=71, memory_utilization=64,
+                 bandwidth_mbps=700, latency_ms=24, status="Online", enabled=True,
+                 latitude=13.0827, longitude=80.2707),
+    ])
     db.commit()
     db.close()
 

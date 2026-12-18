@@ -71,7 +71,7 @@ Benchmarks compare Random, Nearest-Node and Proposed Multi-Factor strategies usi
 
 ## Fernly workspace animations
 
-The Admin and USER dashboards use responsive Bento grids with staggered Framer Motion entry, expandable metric tiles, animated progress bars, team avatar stacks, persisted accent themes and activity calendars. The Task Allocation workspace includes a drag-and-drop Kanban board with status persistence and interactive Low/Medium/High priority pills. Status and priority changes are validated by FastAPI endpoints and respect task ownership and administrator permissions. Components respect `prefers-reduced-motion`.
+The Admin and USER dashboards use standard responsive card grids, animated progress bars and activity calendars. The Task Allocation workspace includes a drag-and-drop Kanban board with status persistence and interactive Low/Medium/High priority pills. Status and priority changes are validated by FastAPI endpoints and respect task ownership and administrator permissions. Components respect `prefers-reduced-motion`.
 
 ## Frontend design system
 

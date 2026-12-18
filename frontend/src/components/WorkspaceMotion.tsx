@@ -1,40 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
-import { api } from "../services/api";
-import { ChevronLeft, ChevronRight, Palette, X } from "lucide-react";
-
-export function BentoGrid({children}: {children: React.ReactNode}) {
-  const reduced=useReducedMotion();
-  return <motion.div className="bento-grid" initial="hidden" animate="show"
-    variants={{hidden:{},show:{transition:{staggerChildren:reduced?0:0.045}}}}>
-    {children}
-  </motion.div>;
-}
-
-export function BentoTile({children,className="",layoutId,onClick}: {children:React.ReactNode,className?:string,layoutId?:string,onClick?:()=>void}) {
-  const reduced=useReducedMotion();
-  return <motion.section layoutId={layoutId} className={`bento-tile card ${className}`}
-    onClick={onClick}
-    variants={{hidden:{opacity:0,scale:0.96,y:8},show:{opacity:1,scale:1,y:0,transition:{duration:reduced?0:0.32,ease:"easeOut"}}}}
-    whileHover={reduced?undefined:{y:-3}}
-    transition={{type:"spring",stiffness:400,damping:30}}>
-    {children}
-  </motion.section>;
-}
-
-export function BentoExpand({tile,layoutId,onClose,children}: {tile:React.ReactNode,layoutId:string,onClose:()=>void,children:React.ReactNode}) {
-  const reduced=useReducedMotion();
-  return <AnimatePresence>
-    <motion.div className="bento-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
-      <motion.section layoutId={layoutId} className="bento-expanded card"
-        transition={reduced?{duration:0}:{type:"spring",stiffness:260,damping:28}}>
-        <button className="icon-close" onClick={onClose} aria-label="Close details"><X/></button>
-        {tile}
-        <div className="bento-expanded-detail">{children}</div>
-      </motion.section>
-    </motion.div>
-  </AnimatePresence>;
-}
+import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export function ProgressBar({label,value,totalLabel}: {label:string,value:number,totalLabel?:string}) {
   const reduced=useReducedMotion();
@@ -106,23 +72,6 @@ export function AvatarStack({users}:{users:{name:string,email?:string,role?:stri
   </div>;
 }
 
-export function ThemeSelector() {
-  const themes=[
-    {id:"blue",name:"Ocean",accent:"#2563eb",wash:"#eff6ff"},
-    {id:"violet",name:"Fernly",accent:"#7c3aed",wash:"#f5f3ff"},
-    {id:"emerald",name:"Meadow",accent:"#059669",wash:"#ecfdf5"},
-  ];
-  const [theme,setTheme]=useState(()=>localStorage.getItem("workspace_theme")||"blue");
-  useEffect(()=>{
-    const current=themes.find(t=>t.id===theme)||themes[0];
-    document.documentElement.style.setProperty("--accent",current.accent);
-    document.documentElement.style.setProperty("--accent-wash",current.wash);
-    localStorage.setItem("workspace_theme",theme);
-  },[theme]);
-  return <div className="theme-selector"><Palette size={16}/>{themes.map(t=><button key={t.id} title={t.name}
-    aria-label={`${t.name} theme`} className={theme===t.id?"selected":""} style={{background:t.accent}}
-    onClick={()=>setTheme(t.id)}/>)}</div>;
-}
 
 export function KanbanBoard({tasks,onStatusChange,onPriorityChange,role,renderPriority=true}: {
   tasks:any[]; onStatusChange:(taskId:number,status:string)=>void;
