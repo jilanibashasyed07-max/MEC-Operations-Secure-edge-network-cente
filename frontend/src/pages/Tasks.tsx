@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
+import { CalendarGrid, KanbanBoard, PriorityPill } from "../components/WorkspaceMotion";
 
 export default function Tasks() {
   const role = (JSON.parse(localStorage.getItem("mec_user") || "{}").role || "user").toLowerCase();
@@ -74,6 +75,18 @@ export default function Tasks() {
     await api.post(`/api/tasks/${id}/reassign`,{node_id:Number(nodeId)});
     setMessage("Task reassigned successfully."); await load();
   }
+  async function changePriority(id:number,priority:number){
+    await api.patch(`/api/tasks/${id}/priority`,{priority});
+    await load();
+  }
+  async function changeStatus(id:number,status:string){
+    try{
+      await api.patch(`/api/tasks/${id}/status`,{status});
+      await load();
+    }catch(error:any){
+      setMessage(error.response?.data?.detail || "Task status update failed.");
+    }
+  }
 
   return <>
     <div className="page-title"><div><h1>Task Allocation</h1><p>Automatic deterministic edge-node selection</p></div></div>
@@ -106,6 +119,15 @@ export default function Tasks() {
     {eligible.length>0&&<div className="table card"><h2 style={{padding:"14px 14px 0"}}>Edge-node comparison</h2><table><thead><tr><th>Node</th><th>Location</th><th>Available CPU</th><th>Available memory</th><th>Latency</th><th>Score</th><th>Result</th></tr></thead><tbody>
       {eligible.map(n=><tr key={n.node_id} style={n.eligible?{}:{opacity:.65}}><td><strong>{n.name}</strong></td><td>{n.location}</td><td>{n.available_cpu} cores</td><td>{n.available_memory_mb} MB</td><td>{n.latency_ms} ms</td><td>{n.score}/100</td><td><span className={`badge ${n.eligible?"green":"red"}`}>{n.eligible?"Eligible":n.exclusion_reasons.join(", ")}</span></td></tr>)}
     </tbody></table></div>}
+
+    <div className="workspace-section">
+      <section className="card chart-card">
+        <h2>Task workspace</h2>
+        <KanbanBoard tasks={tasks} role={role} onStatusChange={changeStatus}
+          onPriorityChange={changePriority}/>
+      </section>
+      <CalendarGrid activities={tasks.map(t=>({created_at:t.created_at}))}/>
+    </div>
 
     <div className="table card" style={{marginTop:"16px"}}><table><thead><tr><th>Task</th><th>Requirements</th><th>Status</th><th>Selected node</th><th>Estimated latency</th><th>Actions</th></tr></thead><tbody>
       {tasks.map(t=>{

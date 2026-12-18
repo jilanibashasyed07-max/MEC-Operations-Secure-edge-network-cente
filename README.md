@@ -69,6 +69,10 @@ The what-if module runs entirely from temporary in-memory node and task structur
 
 Benchmarks compare Random, Nearest-Node and Proposed Multi-Factor strategies using identical generated workloads and a user-configurable deterministic seed. The backend calculates allocation latency, simulated processing time, success/waiting counts, CPU/memory/bandwidth utilization and node load distribution. Results are persisted in `benchmark_experiments`.
 
+## Fernly workspace animations
+
+The Admin and USER dashboards use responsive Bento grids with staggered Framer Motion entry, expandable metric tiles, animated progress bars, team avatar stacks, persisted accent themes and activity calendars. The Task Allocation workspace includes a drag-and-drop Kanban board with status persistence and interactive Low/Medium/High priority pills. Status and priority changes are validated by FastAPI endpoints and respect task ownership and administrator permissions. Components respect `prefers-reduced-motion`.
+
 ## Docker
 
 ```powershell

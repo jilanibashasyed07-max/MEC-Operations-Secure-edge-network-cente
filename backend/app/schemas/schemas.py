@@ -147,6 +147,14 @@ class SettingUpdate(BaseModel):
     value: str = Field(max_length=2000)
 
 
+class TaskPriorityUpdate(BaseModel):
+    priority: int = Field(ge=1, le=5)
+
+
+class TaskStatusUpdate(BaseModel):
+    status: str = Field(pattern="^(PENDING|ASSIGNED|PROCESSING|COMPLETED|FAILED|WAITING)$")
+
+
 class FailoverRetry(BaseModel):
     task_id: int
 

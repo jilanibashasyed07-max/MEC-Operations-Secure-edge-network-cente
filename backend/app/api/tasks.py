@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database.database import get_db
 from app.models.models import Task, EdgeNode, TaskAllocation
-from app.schemas.schemas import TaskCreate, TaskOut, AllocationOut
+from app.schemas.schemas import TaskCreate, TaskOut, AllocationOut, TaskPriorityUpdate, TaskStatusUpdate
 from app.api.auth import get_current_user, require_admin
 from app.services.allocation import allocate_task, node_comparison
 
@@ -45,6 +45,45 @@ def get_task(task_id: int, db: Session = Depends(get_db), user=Depends(get_curre
         raise HTTPException(404, "Task not found")
     if user.role.lower() != "admin" and task.created_by != user.id:
         raise HTTPException(403, "You can only access your own tasks")
+    return task
+
+
+@router.patch("/{task_id}/priority")
+def update_priority(task_id: int, payload: TaskPriorityUpdate, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    task = db.get(Task, task_id)
+    if not task:
+        raise HTTPException(404, "Task not found")
+    if user.role.lower() != "admin" and task.created_by != user.id:
+        raise HTTPException(403, "You can only change priority for your own tasks")
+    task.priority = payload.priority
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.patch("/{task_id}/status")
+def update_status(task_id: int, payload: TaskStatusUpdate, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    task = db.get(Task, task_id)
+    if not task:
+        raise HTTPException(404, "Task not found")
+    if user.role.lower() != "admin" and task.created_by != user.id:
+        raise HTTPException(403, "You can only update status for your own tasks")
+    allowed = {
+        "PENDING": {"ASSIGNED", "WAITING", "FAILED"},
+        "WAITING": {"ASSIGNED", "FAILED", "PENDING"},
+        "ASSIGNED": {"PROCESSING", "WAITING", "FAILED"},
+        "PROCESSING": {"COMPLETED", "FAILED", "WAITING"},
+        "COMPLETED": set(),
+        "FAILED": {"WAITING", "ASSIGNED"},
+    }
+    if payload.status not in allowed.get(task.status, set()) and task.status != payload.status:
+        raise HTTPException(409, f"Cannot transition task status from {task.status} to {payload.status}")
+    task.status = payload.status
+    allocation = db.query(TaskAllocation).filter(TaskAllocation.task_id == task.id).first()
+    if allocation and payload.status in ("ASSIGNED", "PROCESSING", "COMPLETED", "FAILED", "WAITING"):
+        allocation.status = payload.status
+    db.commit()
+    db.refresh(task)
     return task
 
 

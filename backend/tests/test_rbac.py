@@ -27,6 +27,10 @@ def test_admin_and_user_permissions():
         })
         assert submitted.status_code == 201
         assert submitted.json()["task"]["status"] in ("ASSIGNED", "WAITING")
+        task_id = submitted.json()["task"]["id"]
+        priority = client.patch(f"/api/tasks/{task_id}/priority", headers=user, json={"priority": 5})
+        assert priority.status_code == 200
+        assert priority.json()["priority"] == 5
 
         allocate = client.post("/api/tasks/1/allocate", headers=user)
         assert allocate.status_code == 403
