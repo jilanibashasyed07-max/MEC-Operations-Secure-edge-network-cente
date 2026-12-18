@@ -26,10 +26,10 @@ export default function FailoverManagement(){
   {role==="admin"&&<div className="card node-form"><input type="number" placeholder="Task ID to retry" value={taskId} onChange={e=>setTaskId(e.target.value)}/><button className="primary" onClick={retry}>Retry failover</button></div>}
   {events.length>0&&<div className="chart-grid chart-grid-3">
    <ChartCard title="Recovery outcomes" subtitle="Recovered versus failed">
-    <ResponsiveContainer width="100%" height={220}><PieChart><Pie data={[{name:"Recovered",value:events.filter(e=>e.status==="RECOVERED").length},{name:"Failed",value:events.filter(e=>e.status==="FAILED").length}]} dataKey="value" nameKey="name" innerRadius={55} outerRadius={78} paddingAngle={4}><Cell fill="#B298E7"/><Cell fill="#B91C1C"/></Pie><Tooltip/></PieChart></ResponsiveContainer>
+    <ResponsiveContainer width="100%" height={220}><PieChart><Pie data={[{name:"Recovered",value:events.filter(e=>e.status==="RECOVERED").length},{name:"Failed",value:events.filter(e=>e.status==="FAILED").length}]} dataKey="value" nameKey="name" innerRadius={55} outerRadius={78} paddingAngle={4}><Cell fill="#2F80ED"/><Cell fill="#B91C1C"/></Pie><Tooltip/></PieChart></ResponsiveContainer>
    </ChartCard>
    <ChartCard title="Recovery success" subtitle="Radial recovery progress">
-    <ResponsiveContainer width="100%" height={220}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Success",value:stats.recovered_tasks&&stats.total_failures?Math.round(stats.recovered_tasks/stats.total_failures*100):0,fill:"#B298E7"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#F1ECF8"}}/><Tooltip/></RadialBarChart></ResponsiveContainer>
+    <ResponsiveContainer width="100%" height={220}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Success",value:stats.recovered_tasks&&stats.total_failures?Math.round(stats.recovered_tasks/stats.total_failures*100):0,fill:"#2F80ED"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#EDF4F7"}}/><Tooltip/></RadialBarChart></ResponsiveContainer>
    </ChartCard>
    <ChartCard title="Failover timeline" subtitle="Recent recovery events">
     <Timeline items={events.slice(0,8).map(e=>({title:`Task #${e.task_id}`,detail:e.reason,status:e.status,time:e.created_at}))}/>

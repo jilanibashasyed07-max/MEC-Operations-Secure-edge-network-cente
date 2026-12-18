@@ -22,14 +22,14 @@ export default function PerformanceBenchmark(){
    <ChartCard title="Strategy performance radar" subtitle="Success, latency and resource profile">
     <ResponsiveContainer width="100%" height={260}><RadarChart data={Object.entries(strategies).map(([name,v]:any)=>({name,success:v.allocation_success_rate,latency:Math.max(0,100-v.average_allocation_latency_ms/2),cpu:100-v.average_cpu_utilization,memory:100-v.average_memory_utilization}))}>
      <PolarGrid/><PolarAngleAxis dataKey="name"/><PolarRadiusAxis domain={[0,100]}/><Tooltip/>
-     <Radar name="Success" dataKey="success" stroke="#B298E7" fill="#B298E7" fillOpacity={.28}/>
-     <Radar name="Latency efficiency" dataKey="latency" stroke="#F5B8D5" fill="#F5B8D5" fillOpacity={.18}/>
+     <Radar name="Success" dataKey="success" stroke="#2F80ED" fill="#2F80ED" fillOpacity={.28}/>
+     <Radar name="Latency efficiency" dataKey="latency" stroke="#4FC3C4" fill="#4FC3C4" fillOpacity={.18}/>
     </RadarChart></ResponsiveContainer>
    </ChartCard>
    <ChartCard title="Success-rate gauges" subtitle="Strategy outcomes">
     <div className="gauge-grid">{Object.entries(strategies).map(([name,v]:any)=>
      <ResponsiveContainer key={name} width={`${100/Object.keys(strategies).length}%`} height={220}>
-      <RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name,value:v.allocation_success_rate,fill:"#B298E7"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#F1ECF8"}}/><Tooltip/></RadialBarChart>
+      <RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name,value:v.allocation_success_rate,fill:"#2F80ED"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#EDF4F7"}}/><Tooltip/></RadialBarChart>
      </ResponsiveContainer>)}</div>
    </ChartCard>
   </div>
@@ -37,7 +37,7 @@ export default function PerformanceBenchmark(){
     <ChartCard title="Grouped strategy comparison" subtitle="Latency and success rate">
      <ResponsiveContainer width="100%" height={280}>
       <ScatterChart><XAxis type="number" dataKey="latency" name="Latency" unit=" ms"/><YAxis type="number" dataKey="success" name="Success" unit="%"/><ZAxis type="number" range={[100,500]} dataKey="failed" name="Waiting/Failed"/>
-       <Tooltip/><Scatter name="Strategies" data={chart} fill="#B298E7"/>
+       <Tooltip/><Scatter name="Strategies" data={chart} fill="#2F80ED"/>
       </ScatterChart>
      </ResponsiveContainer>
     </ChartCard>

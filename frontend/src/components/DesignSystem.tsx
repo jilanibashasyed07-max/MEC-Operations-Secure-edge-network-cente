@@ -25,7 +25,8 @@ export function EmptyState({title,description}: {title:string;description:string
   return <div className="empty-state"><h3>{title}</h3><p>{description}</p></div>;
 }
 
-export const GOLDEN_CHART_COLORS = ["#B298E7", "#B8E3E9", "#F5B8D5", "#F9BEDD", "#7D6AA5"];
+export const MEC_CHART_COLORS = ["#2F80ED", "#4FC3C4", "#F2A65A", "#17324D", "#7FB3D5"];
+export const GOLDEN_CHART_COLORS = MEC_CHART_COLORS;
 
 export function ChartLegend({items}:{items:{label:string;color:string}[]}) {
   return <div className="chart-legend">{items.map(item=><span key={item.label}>
@@ -38,7 +39,7 @@ export function Heatmap({rows}:{rows:{label:string;values:number[]}[]}) {
     {rows.map(row=><div className="heatmap-row" key={row.label}>
       <strong>{row.label}</strong>
       <div>{row.values.map((value,i)=><span key={i} title={`${value}%`}
-        style={{background:`rgba(212,175,55,${Math.max(.12,Math.min(.95,value/100))})`}}>{value}</span>)}</div>
+        style={{background:`rgba(79,195,196,${Math.max(.12,Math.min(.95,value/100))})`}}>{value}</span>)}</div>
     </div>)}
   </div>;
 }
@@ -70,7 +71,7 @@ export function Waterfall({items}:{items:{label:string;value:number}[]}) {
   return <div className="power-waterfall">
     {items.map((item,i)=><div key={item.label}>
       <span>{item.label}</span><i style={{height:`${Math.max(8,Math.min(100,Math.abs(item.value)))}%`,
-        background:item.value>=0?"#B298E7":"#F5B8D5"}}/>
+        background:item.value>=0?"#2F80ED":"#F2A65A"}}/>
       <strong>{item.value>0?"+":""}{item.value}</strong>
     </div>)}
   </div>;

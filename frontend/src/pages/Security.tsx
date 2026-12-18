@@ -4,7 +4,7 @@ import { PieChart,Pie,Cell,Tooltip,ResponsiveContainer } from "recharts";
 import { api } from "../services/api";
 import { ChartCard, EmptyState, PageHeader, StatusBadge, Heatmap, Timeline } from "../components/DesignSystem";
 
-const colors=["#B91C1C","#F5B8D5","#B298E7","#B8E3E9"];
+const colors=["#B91C1C","#F2A65A","#2F80ED","#4FC3C4"];
 export default function Security(){
  const role=(JSON.parse(localStorage.getItem("mec_user")||"{}").role||"user").toLowerCase();
  const [events,setEvents]=useState<any[]>([]);

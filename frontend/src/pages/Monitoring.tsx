@@ -32,7 +32,7 @@ export default function Monitoring(){
   <ChartCard title="Latency versus active connections" subtitle="Scatter distribution">
    <ResponsiveContainer width="100%" height={280}>
     <ScatterChart><XAxis type="number" dataKey="average_latency" name="Latency" unit=" ms"/><YAxis type="number" dataKey="active_connections" name="Connections"/><ZAxis type="number" dataKey="bandwidth_usage" range={[80,260]} name="Bandwidth"/>
-     <Tooltip cursor={{stroke:"#B298E7",strokeDasharray:"3 3"}}/><Scatter name="Simulated samples" data={history} fill="#B298E7"/>
+     <Tooltip cursor={{stroke:"#2F80ED",strokeDasharray:"3 3"}}/><Scatter name="Simulated samples" data={history} fill="#2F80ED"/>
     </ScatterChart>
    </ResponsiveContainer>
   </ChartCard>
@@ -40,7 +40,7 @@ export default function Monitoring(){
    <div className="gauge-grid">
     {[{name:"Bandwidth",value:metric.bandwidth_usage||0},{name:"Packet loss",value:Math.min(100,(metric.packet_loss||0)*10)},{name:"Health",value:Math.max(0,100-(metric.average_latency||0))}].map(g=>
      <ResponsiveContainer key={g.name} width="33%" height={220}>
-      <RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:g.name,value:g.value,fill:g.name==="Packet loss"?"#F5B8D5":"#B298E7"}]} startAngle={210} endAngle={-30}>
+      <RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:g.name,value:g.value,fill:g.name==="Packet loss"?"#F2A65A":"#2F80ED"}]} startAngle={210} endAngle={-30}>
        <RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/>
       </RadialBarChart>
      </ResponsiveContainer>)}
@@ -52,15 +52,15 @@ export default function Monitoring(){
    <ResponsiveContainer width="100%" height={260}>
     <RadarChart data={utilization.map(n=>({name:n.name,cpu:n.cpu,memory:n.memory}))}>
      <PolarGrid/><PolarAngleAxis dataKey="name"/><PolarRadiusAxis domain={[0,100]}/>
-     <Radar name="CPU" dataKey="cpu" stroke="#B298E7" fill="#B298E7" fillOpacity={.35}/>
-     <Radar name="Memory" dataKey="memory" stroke="#F5B8D5" fill="#F5B8D5" fillOpacity={.18}/><Tooltip/>
+     <Radar name="CPU" dataKey="cpu" stroke="#2F80ED" fill="#2F80ED" fillOpacity={.35}/>
+     <Radar name="Memory" dataKey="memory" stroke="#4FC3C4" fill="#4FC3C4" fillOpacity={.18}/><Tooltip/>
     </RadarChart>
    </ResponsiveContainer>
   </ChartCard>
   <ChartCard title="Resource and latency bubble map" subtitle="Bubble size represents bandwidth">
    <ResponsiveContainer width="100%" height={260}>
     <ScatterChart><XAxis type="number" dataKey="cpu" name="CPU" unit="%"/><YAxis type="number" dataKey="memory" name="Memory" unit="%"/><ZAxis type="number" range={[120,420]} dataKey="bandwidth" name="Bandwidth"/>
-     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,bandwidth:n.bandwidth_mbps}))} fill="#B298E7"/>
+     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,bandwidth:n.bandwidth_mbps}))} fill="#2F80ED"/>
     </ScatterChart>
    </ResponsiveContainer>
   </ChartCard>
@@ -76,7 +76,7 @@ export default function Monitoring(){
   <ChartCard title="Latency versus resource scatter" subtitle="Node workload distribution">
    <ResponsiveContainer width="100%" height={260}>
     <ScatterChart><XAxis type="number" dataKey="latency" name="Latency" unit=" ms"/><YAxis type="number" dataKey="cpu" name="CPU" unit="%"/><ZAxis type="number" dataKey="memory" range={[80,320]} name="Memory"/>
-     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,latency:n.latency_ms,cpu:n.cpu_utilization,memory:n.memory_utilization}))} fill="#F5B8D5"/>
+     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,latency:n.latency_ms,cpu:n.cpu_utilization,memory:n.memory_utilization}))} fill="#4FC3C4"/>
     </ScatterChart>
    </ResponsiveContainer>
   </ChartCard>

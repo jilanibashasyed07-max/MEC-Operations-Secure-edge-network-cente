@@ -37,8 +37,8 @@ export default function WhatIfSimulator(){
  </div>
  <div className="chart-grid chart-grid-3">
   <section className="card chart-card"><h2>Before/after gauges</h2><div className="gauge-grid">
-   <ResponsiveContainer width="50%" height={220}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"CPU",value:r.initial.cpu_utilization,fill:"#B298E7"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#F1ECF8"}}/><Tooltip/></RadialBarChart></ResponsiveContainer>
-   <ResponsiveContainer width="50%" height={220}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Memory",value:r.modified.memory_utilization,fill:"#F5B8D5"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#F1ECF8"}}/><Tooltip/></RadialBarChart></ResponsiveContainer>
+   <ResponsiveContainer width="50%" height={220}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"CPU",value:r.initial.cpu_utilization,fill:"#2F80ED"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#EDF4F7"}}/><Tooltip/></RadialBarChart></ResponsiveContainer>
+   <ResponsiveContainer width="50%" height={220}><RadialBarChart cx="50%" cy="55%" innerRadius="65%" outerRadius="100%" data={[{name:"Memory",value:r.modified.memory_utilization,fill:"#4FC3C4"}]} startAngle={210} endAngle={-30}><RadialBar dataKey="value" background={{fill:"#EDF4F7"}}/><Tooltip/></RadialBarChart></ResponsiveContainer>
   </div></section>
   <section className="card chart-card"><h2>Resource heatmap</h2><Heatmap rows={[
    {label:"CPU",values:[r.initial.cpu_utilization,r.modified.cpu_utilization,r.average_cpu]},

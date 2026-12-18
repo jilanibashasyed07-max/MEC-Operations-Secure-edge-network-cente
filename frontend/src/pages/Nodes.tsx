@@ -29,7 +29,7 @@ export default function Nodes(){
  }
  const filtered=useMemo(()=>nodes.filter(n=>`${n.name} ${n.location} ${n.ip_address}`.toLowerCase().includes(search.toLowerCase())),[nodes,search]);
  const utilization=filtered.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization}));
- const gauges=filtered.slice(0,6).map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,fill:n.cpu_utilization>85?"#B91C1C":"#B298E7"}));
+ const gauges=filtered.slice(0,6).map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,fill:n.cpu_utilization>85?"#C84C4C":"#2F80ED"}));
  return <>
  <PageHeader title="Edge Nodes" description="Manage and monitor the health of simulated edge infrastructure"/>
  {role==="admin"&&<form className="card form-grid" onSubmit={add}>
@@ -47,7 +47,7 @@ export default function Nodes(){
  {utilization.length>0&&<div className="chart-grid chart-grid-2">
   <ChartCard title="Node resource radar" subtitle="CPU and memory profile"><ResponsiveContainer width="100%" height={250}>
    <RadarChart data={utilization.map(n=>({name:n.name,cpu:n.cpu,memory:n.memory}))}><PolarGrid/><PolarAngleAxis dataKey="name"/><PolarRadiusAxis domain={[0,100]}/>
-    <Radar name="CPU" dataKey="cpu" stroke="#B298E7" fill="#B298E7" fillOpacity={.35}/><Radar name="Memory" dataKey="memory" stroke="#F5B8D5" fill="#F5B8D5" fillOpacity={.18}/><Tooltip/>
+    <Radar name="CPU" dataKey="cpu" stroke="#2F80ED" fill="#2F80ED" fillOpacity={.35}/><Radar name="Memory" dataKey="memory" stroke="#4FC3C4" fill="#4FC3C4" fillOpacity={.18}/><Tooltip/>
    </RadarChart></ResponsiveContainer></ChartCard>
   <ChartCard title="Node resource treemap" subtitle="Relative utilization">
    <ResponsiveContainer width="100%" height={250}><Treemap data={utilization.map(n=>({name:n.name,size:Math.max(1,n.cpu+n.memory)}))} dataKey="size" stroke="#FFFFFF"><Tooltip/></Treemap></ResponsiveContainer>
@@ -57,7 +57,7 @@ export default function Nodes(){
   <ChartCard title="Node capacity bubble map" subtitle="CPU, memory and bandwidth">
    <ResponsiveContainer width="100%" height={280}>
     <ScatterChart><XAxis type="number" dataKey="cpu" name="CPU" unit="%"/><YAxis type="number" dataKey="memory" name="Memory" unit="%"/><ZAxis type="number" dataKey="bandwidth" name="Bandwidth" range={[100,500]}/>
-     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,bandwidth:n.bandwidth_mbps}))} fill="#B298E7"/>
+     <Tooltip/><Scatter name="Edge nodes" data={nodes.map(n=>({name:n.name,cpu:n.cpu_utilization,memory:n.memory_utilization,bandwidth:n.bandwidth_mbps}))} fill="#2F80ED"/>
     </ScatterChart>
    </ResponsiveContainer>
   </ChartCard>
@@ -68,7 +68,7 @@ export default function Nodes(){
   {gauges.length>0&&<div className="chart-grid chart-grid-3">
    {gauges.slice(0,3).map(node=><ChartCard key={node.name} title={node.name} subtitle="Node health gauge">
     <ResponsiveContainer width="100%" height={220}>
-     <RadialBarChart cx="50%" cy="55%" innerRadius="72%" outerRadius="100%" data={[{name:"CPU",value:node.cpu,fill:node.fill},{name:"Memory",value:node.memory,fill:"#B8E3E9"}]} startAngle={210} endAngle={-30}>
+     <RadialBarChart cx="50%" cy="55%" innerRadius="72%" outerRadius="100%" data={[{name:"CPU",value:node.cpu,fill:node.fill},{name:"Memory",value:node.memory,fill:"#4FC3C4"}]} startAngle={210} endAngle={-30}>
       <RadialBar dataKey="value" background={{fill:"#F0E8C7"}} cornerRadius={8}/>
       <Tooltip formatter={(value:any,name:any)=>[`${Number(value).toFixed(1)}%`,name]}/>
       <Legend iconType="circle" formatter={()=>`${node.cpu.toFixed(1)}% CPU · ${node.memory.toFixed(1)}% memory`}/>
