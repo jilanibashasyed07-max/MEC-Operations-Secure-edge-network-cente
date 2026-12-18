@@ -33,7 +33,7 @@ export default function WhatIfSimulator(){
  </div>
  {r&&<><div className="stats">
   {[["Allocated",r.allocated_tasks],["Waiting",r.waiting_tasks],["Failed",r.failed_allocations],["Average latency",`${r.average_latency} ms`],["CPU",`${r.average_cpu}%`],["Memory",`${r.average_memory}%`]].map(([l,v])=><div className="stat card" key={l as string}><div><span>{l}</span><strong>{v}</strong></div></div>)}
- </div><section className="card chart-card"><h2>Before versus after task outcomes</h2><ResponsiveContainer width="100%" height={280}><BarChart data={chart}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="name"/><YAxis/><Tooltip/><Bar dataKey="value" fill="#2563eb"/></BarChart></ResponsiveContainer></section>
+ </div> <section className="card chart-card"><h2>Before versus after task outcomes</h2><ResponsiveContainer width="100%" height={280}><BarChart data={chart}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="name"/><YAxis/><Tooltip/><Bar dataKey="value" fill="#D4AF37"/></BarChart></ResponsiveContainer></section>
  <section className="card chart-card"><h2>Network conditions</h2><p>Initial: {r.initial.node_count} nodes, {r.initial.cpu_utilization}% CPU, {r.initial.latency_ms} ms latency</p><p>Modified: {r.modified.node_count} nodes, {r.modified.cpu_utilization}% CPU, {r.modified.latency_ms} ms latency</p></section></>}
  </>
 }

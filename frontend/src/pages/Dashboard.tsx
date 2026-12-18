@@ -40,7 +40,7 @@ export default function Dashboard(){
   <ChartCard title="Network throughput" subtitle="Incoming and outgoing traffic">
    <ResponsiveContainer width="100%" height={260}>
     <AreaChart data={analytics.traffic}><defs><linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--accent)" stopOpacity={.35}/><stop offset="95%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs>
-    <CartesianGrid strokeDasharray="3 3" stroke="#e7eef5"/><XAxis dataKey="time" hide/><YAxis/><Tooltip/><Area type="monotone" dataKey="incoming" stroke="var(--accent)" fill="url(#cyan)"/><Area type="monotone" dataKey="outgoing" stroke="#06b6d4" fill="none"/></AreaChart></ResponsiveContainer>
+    <CartesianGrid strokeDasharray="3 3" stroke="#E4DBB3"/><XAxis dataKey="time" hide/><YAxis/><Tooltip/><Area type="monotone" dataKey="incoming" stroke="#D4AF37" fill="url(#cyan)"/><Area type="monotone" dataKey="outgoing" stroke="#CE8946" fill="none"/></AreaChart></ResponsiveContainer>
   </ChartCard>
   <ChartCard title="Latency by edge node" subtitle="Simulated latency in milliseconds">
    <ResponsiveContainer width="100%" height={260}><BarChart data={analytics.latency_by_node}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name"/><YAxis/><Tooltip/><Bar dataKey="latency" fill="var(--accent)" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>

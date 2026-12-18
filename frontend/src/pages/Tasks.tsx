@@ -133,8 +133,8 @@ export default function Tasks() {
     </tbody></table></div>}
 
     {tasks.length>0&&<div className="chart-grid chart-grid-2">
-      <ChartCard title="Task processing status" subtitle="Current database status"><ResponsiveContainer width="100%" height={240}><BarChart data={statusDistribution}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:10}}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="value" name="Tasks" fill="#2563eb" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
-      <ChartCard title="Task allocation distribution" subtitle="By selected edge node"><ResponsiveContainer width="100%" height={240}><PieChart><Pie data={nodeDistribution} dataKey="value" nameKey="name" innerRadius={55} outerRadius={82} paddingAngle={3}>{nodeDistribution.map((_,i)=><Cell key={i} fill={["#2563eb","#06b6d4","#10b981","#f59e0b","#ef4444"][i%5]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></ChartCard>
+      <ChartCard title="Task processing status" subtitle="Current database status"><ResponsiveContainer width="100%" height={240}><BarChart data={statusDistribution}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:10}}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="value" name="Tasks" fill="#D4AF37" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></ChartCard>
+      <ChartCard title="Task allocation distribution" subtitle="By selected edge node"><ResponsiveContainer width="100%" height={240}><PieChart><Pie data={nodeDistribution} dataKey="value" nameKey="name" innerRadius={55} outerRadius={82} paddingAngle={3}>{nodeDistribution.map((_,i)=><Cell key={i} fill={["#D4AF37","#BDB76B","#CE8946","#FDFBD4","#463B32"][i%5]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></ChartCard>
     </div>}
     <div className="workspace-section">
       <section className="card chart-card">
