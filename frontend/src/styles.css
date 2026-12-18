@@ -159,9 +159,10 @@ svg { flex-shrink:0; }
 .calendar-viewport { overflow:hidden; }
 .calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
 .weekday { text-align:center; color:#94a3b8; font-size:10px; padding:4px; }
-.calendar-grid button { position:relative; height:34px; border:0; border-radius:7px; background:transparent; color:#334155; padding:0; }
-.calendar-grid button > span:last-child { position:relative; z-index:1; }
-.day-ring { position:absolute; width:30px; height:30px; left:50%; top:50%; transform:translate(-50%,-50%); border:2px solid var(--accent); border-radius:50%; }
+.calendar-grid button.calendar-day { position:relative; width:100%; height:34px; min-width:34px; display:grid; place-items:center; border:0; border-radius:7px; background:transparent; color:#334155; padding:0; }
+.calendar-grid button.calendar-day.selected { color:var(--accent); font-weight:700; }
+.calendar-day-number { position:relative; z-index:2; display:grid; width:28px; height:28px; place-items:center; line-height:1; }
+.day-ring { position:absolute; z-index:1; inset:0; width:30px; height:30px; margin:auto; border:2px solid var(--accent); border-radius:50%; pointer-events:none; }
 .progress-label { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0 8px; font-size:12px; }
 .progress-label strong { margin:0; font-size:13px; }
 .progress-track { height:9px; border-radius:99px; background:#edf2f7; overflow:hidden; }

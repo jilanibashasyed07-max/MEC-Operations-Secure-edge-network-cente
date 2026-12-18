@@ -52,9 +52,11 @@ export function CalendarGrid({activities=[]}:{activities?:any[]}) {
         initial={{x:reduced?0:direction*100,opacity:0}} animate={{x:0,opacity:1}}
         transition={reduced?{duration:0}:{duration:.28,ease:"easeOut"}}>
         {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=><span className="weekday" key={d}>{d}</span>)}
-        {cells.map((day,i)=>day?<button key={day} className={day===selected?"selected":""} onClick={()=>setSelected(day)}>
-          {day===selected&&<motion.span layoutId="active-day-ring" className="day-ring" transition={reduced?{duration:0}:{type:"spring",stiffness:400,damping:30}}/>}<span>{day}</span>
-        </button>:<span key={`blank-${i}`}/>)}
+        {cells.map((day,i)=>day?<button key={`${year}-${monthIndex}-${day}`} className={day===selected?"calendar-day selected":"calendar-day"} onClick={()=>setSelected(day)}>
+          <span className="calendar-day-number">{day}</span>
+          {day===selected&&<motion.span layoutId="active-day-ring" className="day-ring" initial={reduced?false:{scale:.82,opacity:.45}}
+            animate={{scale:1,opacity:1}} transition={reduced?{duration:0}:{type:"spring",stiffness:400,damping:30}}/>}
+        </button>:<span className="calendar-day blank" key={`blank-${i}`}/>)}
       </motion.div>
     </div>
     <div className="calendar-events"><strong>{selected}</strong> <span>{relevant.length} activity item(s)</span></div>
