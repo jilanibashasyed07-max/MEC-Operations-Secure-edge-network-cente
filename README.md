@@ -77,6 +77,10 @@ The Admin and USER dashboards use standard responsive card grids, animated progr
 
 The application uses a single CSS design system for navy text, blue/cyan accents, light surfaces, standardized card radii and shadows, consistent button/input heights, responsive metric grids and aligned chart/table containers. Lucide icons follow the functional meaning of navigation and resource types. Monitoring, node, security, task, failover and benchmark pages use Recharts for real backend or isolated experiment data, with empty states and responsive overflow handling.
 
+## Dashboard V22 glassmorphism
+
+The interface includes a first-load splash curtain, frosted cards and sidebars, card hover bloom and edge glints, layered parallax orbs, route/profile crossfade transitions, a translucent live-status pill, Recharts glass tooltips, and a mobile magnifying navigation dock. Motion respects `prefers-reduced-motion`. These effects are frontend presentation only and do not change MEC allocation, authentication or database behavior.
+
 ## Docker
 
 ```powershell

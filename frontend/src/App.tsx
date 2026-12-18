@@ -18,6 +18,7 @@ import AdminAudit from "./pages/AdminAudit";
 import FailoverManagement from "./pages/FailoverManagement";
 import WhatIfSimulator from "./pages/WhatIfSimulator";
 import PerformanceBenchmark from "./pages/PerformanceBenchmark";
+import { GlassDock, GlassProfileMorph, ParallaxOrbs, SplashCurtain, SyncPill } from "./components/DashboardV22";
 
 const adminNav = [
   ["/admin/dashboard", "Admin Dashboard", LayoutDashboard],
@@ -53,15 +54,16 @@ function Layout({role}: {role:"admin"|"user"}) {
   const user=JSON.parse(localStorage.getItem("mec_user")||"{}");
   const nav=role==="admin"?adminNav:userNav;
   function logout(){localStorage.removeItem("mec_token");localStorage.removeItem("mec_user");navigate("/login");}
-  return <div className="app-shell">
-    <aside className={menu?"sidebar open":"sidebar"}>
+  return <div className="app-shell glass-v22">
+    <ParallaxOrbs/>
+    <aside className={menu?"sidebar glass-sidebar open":"sidebar glass-sidebar"}>
       <div className="brand"><Server/><div><strong>MEC</strong><span>{role==="admin"?"Administrator":"Operator"}</span></div></div>
       <nav>{nav.map(([path,label,Icon]:any)=><Link key={path} to={path} className={location.pathname===path?"active":""}><Icon size={18}/>{label}</Link>)}</nav>
       <div className="side-footer"><Link to={role==="admin"?"/admin/profile":"/user/profile"}><UserRound size={18}/><span>{user.name||"Operator"}</span></Link><button onClick={logout} title="Logout"><LogOut size={18}/></button></div>
     </aside>
     <main>{menu&&<button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
-      <header className="topbar"><button className="menu" onClick={()=>setMenu(!menu)}>☰</button><div className="topbar-status"><span className="live-dot"></span> Simulated live system</div></header>
-      <div className="content"><Routes>
+      <header className="topbar glass-topbar"><button className="menu" onClick={()=>setMenu(!menu)}>☰</button><SyncPill/></header>
+      <div className="content"><GlassProfileMorph><Routes>
         {role==="admin"?<>
           <Route path="/admin/dashboard" element={<Dashboard/>}/>
           <Route path="/admin/nodes" element={<Nodes/>}/>
@@ -91,7 +93,8 @@ function Layout({role}: {role:"admin"|"user"}) {
           <Route path="/user/*" element={<Navigate to="/user/dashboard"/>}/>
           <Route path="/admin/*" element={<div className="card"><h1>Access denied</h1><p>You do not have permission to access administrator pages.</p></div>}/>
         </>}
-      </Routes></div>
+      </Routes></GlassProfileMorph></div>
+      <GlassDock role={role}/>
     </main>
   </div>;
 }
@@ -100,9 +103,9 @@ export default function App(){
   const token=localStorage.getItem("mec_token");
   const user=JSON.parse(localStorage.getItem("mec_user")||"{}");
   const role=(user.role||"").toLowerCase();
-  return <Routes>
+  return <SplashCurtain><Routes>
     <Route path="/login" element={<Login/>}/>
     <Route path="/register" element={<Register/>}/>
     <Route path="/*" element={!token?<Navigate to="/login"/>:role==="admin"?<Layout role="admin"/>:role==="user"?<Layout role="user"/>:<Navigate to="/login"/>}/>
-  </Routes>;
+  </Routes></SplashCurtain>;
 }
