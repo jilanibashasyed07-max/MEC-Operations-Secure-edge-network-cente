@@ -39,10 +39,19 @@ export function CalendarGrid({activities=[]}:{activities?:any[]}) {
   function move(delta:number){
     setDirection(delta); setMonth(new Date(year,monthIndex+delta,1)); setSelected(1);
   }
-  const relevant=activities.filter(a=>{
-    const d=new Date(a.created_at||a.time||Date.now());
-    return d.getFullYear()===year&&d.getMonth()===monthIndex&&d.getDate()===selected;
+  const monthActivities=activities.filter(a=>{
+    const timestamp=a.created_at||a.time;
+    if(!timestamp)return false;
+    const d=new Date(timestamp);
+    if(Number.isNaN(d.getTime()))return false;
+    return d.getFullYear()===year&&d.getMonth()===monthIndex;
   });
+  const activityCountByDay=new Map<number,number>();
+  monthActivities.forEach(a=>{
+    const day=new Date(a.created_at||a.time).getDate();
+    activityCountByDay.set(day,(activityCountByDay.get(day)||0)+1);
+  });
+  const selectedCount=activityCountByDay.get(selected)||0;
   return <div className="workspace-calendar card">
     <div className="calendar-head"><button onClick={()=>move(-1)} aria-label="Previous month"><ChevronLeft/></button>
       <strong>{month.toLocaleString(undefined,{month:"long",year:"numeric"})}</strong>
@@ -52,14 +61,15 @@ export function CalendarGrid({activities=[]}:{activities?:any[]}) {
         initial={{x:reduced?0:direction*100,opacity:0}} animate={{x:0,opacity:1}}
         transition={reduced?{duration:0}:{duration:.28,ease:"easeOut"}}>
         {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=><span className="weekday" key={d}>{d}</span>)}
-        {cells.map((day,i)=>day?<button key={`${year}-${monthIndex}-${day}`} className={day===selected?"calendar-day selected":"calendar-day"} onClick={()=>setSelected(day)}>
+        {cells.map((day,i)=>day?<button title={`${day}: ${activityCountByDay.get(day)||0} activity item(s)`} aria-label={`${day}, ${activityCountByDay.get(day)||0} activity item(s)`} key={`${year}-${monthIndex}-${day}`} className={day===selected?"calendar-day selected":"calendar-day"} onClick={()=>setSelected(day)}>
           <span className="calendar-day-number">{day}</span>
+          {activityCountByDay.has(day)&&<i className="calendar-activity-dot"/>}
           {day===selected&&<motion.span layoutId="active-day-ring" className="day-ring" initial={reduced?false:{scale:.82,opacity:.45}}
             animate={{scale:1,opacity:1}} transition={reduced?{duration:0}:{type:"spring",stiffness:400,damping:30}}/>}
         </button>:<span className="calendar-day blank" key={`blank-${i}`}/>)}
       </motion.div>
     </div>
-    <div className="calendar-events"><strong>{selected}</strong> <span>{relevant.length} activity item(s)</span></div>
+    <div className="calendar-events"><strong>{selected}</strong> <span>{selectedCount} activity item(s)</span></div>
   </div>;
 }
 

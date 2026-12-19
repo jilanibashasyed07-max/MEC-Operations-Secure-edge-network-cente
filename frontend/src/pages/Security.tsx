@@ -4,7 +4,7 @@ import { PieChart,Pie,Cell,Tooltip,ResponsiveContainer } from "recharts";
 import { api } from "../services/api";
 import { ChartCard, EmptyState, PageHeader, StatusBadge, Heatmap, Timeline } from "../components/DesignSystem";
 
-const colors=["#B91C1C","#F2A65A","#2F80ED","#4FC3C4"];
+const colors=["#B91C1C","#F5B8D5","#B298E7","#B8E3E9"];
 export default function Security(){
  const role=(JSON.parse(localStorage.getItem("mec_user")||"{}").role||"user").toLowerCase();
  const [events,setEvents]=useState<any[]>([]);
@@ -26,10 +26,10 @@ export default function Security(){
    <Timeline items={events.slice(0,12).map(e=>({title:e.event_type,detail:e.description,status:e.status,time:e.created_at}))}/>
   </ChartCard>
   <ChartCard title="Threat severity" subtitle="Distribution"><ResponsiveContainer width="100%" height={220}><PieChart><Pie data={severity} dataKey="value" nameKey="name" innerRadius={48} outerRadius={78} paddingAngle={3}>{severity.map((_,i)=><Cell key={i} fill={colors[i]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></ChartCard>
-  <ChartCard title="Security activity heatmap" subtitle="Recent incident intensity">
-   <Heatmap rows={[{label:"High",values:events.slice(0,12).map(e=>e.severity==="High"?85:15)},
-     {label:"Medium",values:events.slice(0,12).map(e=>e.severity==="Medium"?65:15)},
-     {label:"Low",values:events.slice(0,12).map(e=>e.severity==="Low"?45:10)}]}/>
+  <ChartCard title="Incident severity heatmap" subtitle="Recorded severity for each recent event">
+   <Heatmap rows={[{label:"High",values:events.slice(0,12).map(e=>Number(e.severity==="High"))},
+     {label:"Medium",values:events.slice(0,12).map(e=>Number(e.severity==="Medium"))},
+     {label:"Low",values:events.slice(0,12).map(e=>Number(e.severity==="Low"))}]}/>
   </ChartCard>
  </div>
  <div className="table-card card"><div className="table-scroll"><table><thead><tr><th>Event</th><th>Severity</th><th>Source IP</th><th>Description</th><th>Status</th></tr></thead><tbody>

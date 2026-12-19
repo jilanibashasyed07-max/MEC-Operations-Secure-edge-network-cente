@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, Link, useNavigate, useLocation } from "react-router-dom";
-import { useState } from "react";
-import { LayoutDashboard, Network, Activity, Sparkles, Server, LogOut, ShieldCheck, UserRound, FileText, Users, Settings, RefreshCw, SlidersHorizontal, ChartBar, ChartNoAxesCombined } from "lucide-react";
+import { useEffect, useState } from "react";
+import { LayoutDashboard, Network, Activity, Sparkles, Server, LogOut, ShieldCheck, UserRound, FileText, Users, Settings, RefreshCw, ChartBar, ChartNoAxesCombined, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -48,18 +48,25 @@ function Layout({role}: {role:"admin"|"user"}) {
   const navigate=useNavigate();
   const location=useLocation();
   const [menu,setMenu]=useState(false);
+  const [collapsed,setCollapsed]=useState(()=>localStorage.getItem("mec_sidebar_collapsed")==="true");
   const user=JSON.parse(localStorage.getItem("mec_user")||"{}");
   const nav=role==="admin"?adminNav:userNav;
+  useEffect(()=>{localStorage.setItem("mec_sidebar_collapsed",String(collapsed))},[collapsed]);
+  useEffect(()=>{setMenu(false)},[location.pathname]);
   function logout(){localStorage.removeItem("mec_token");localStorage.removeItem("mec_user");navigate("/login");}
-  return <div className="app-shell glass-v22">
+  return <div className={`app-shell glass-v22${collapsed?" sidebar-collapsed":""}`}>
     <ParallaxOrbs/>
-    <aside className={menu?"sidebar glass-sidebar open":"sidebar glass-sidebar"}>
+    <aside className={`sidebar glass-sidebar${menu?" open":""}${collapsed?" collapsed":""}`} aria-label={`${role} navigation`}>
       <div className="brand"><Server/><div><strong>MEC</strong><span>{role==="admin"?"Administrator":"Operator"}</span></div></div>
-      <nav>{nav.map(([path,label,Icon]:any)=><Link key={path} to={path} className={location.pathname===path?"active":""}><Icon size={18}/>{label}</Link>)}</nav>
-      <div className="side-footer"><Link to={role==="admin"?"/admin/profile":"/user/profile"}><UserRound size={18}/><span>{user.name||"Operator"}</span></Link><button onClick={logout} title="Logout"><LogOut size={18}/></button></div>
+      <nav>{nav.map(([path,label,Icon]:any)=><Link key={path} to={path} title={collapsed?label:undefined} aria-current={location.pathname===path?"page":undefined} className={location.pathname===path?"active":""} onClick={()=>setMenu(false)}><Icon size={18}/><span>{label}</span></Link>)}</nav>
+      <div className="side-footer"><Link to={role==="admin"?"/admin/profile":"/user/profile"} title={collapsed?user.name||"Profile":undefined}><UserRound size={18}/><span>{user.name||"Operator"}</span></Link><button onClick={logout} title="Logout" aria-label="Logout"><LogOut size={18}/></button></div>
     </aside>
     <main>{menu&&<button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
-      <header className="topbar glass-topbar"><button className="menu" onClick={()=>setMenu(!menu)}>☰</button><SyncPill/></header>
+      <header className="topbar glass-topbar">
+        <button className="sidebar-toggle" type="button" onClick={()=>setCollapsed(value=>!value)} aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} aria-pressed={collapsed} title={collapsed?"Expand sidebar":"Collapse sidebar"}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button>
+        <button className="menu" type="button" onClick={()=>setMenu(value=>!value)} aria-label={menu?"Close navigation":"Open navigation"} aria-expanded={menu}><Menu size={19}/></button>
+        <SyncPill/>
+      </header>
       <div className="content"><GlassProfileMorph><Routes>
         {role==="admin"?<>
           <Route path="/admin/dashboard" element={<Dashboard/>}/>

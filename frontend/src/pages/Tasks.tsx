@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import { CalendarGrid, KanbanBoard, PriorityPill } from "../components/WorkspaceMotion";
 import { Tooltip,ResponsiveContainer,PieChart,Pie,Cell,RadialBarChart,RadialBar } from "recharts";
-import { ChartCard, PageHeader } from "../components/DesignSystem";
+import { ChartCard, PageHeader, EmptyState } from "../components/DesignSystem";
 
 export default function Tasks() {
   const role = (JSON.parse(localStorage.getItem("mec_user") || "{}").role || "user").toLowerCase();
@@ -11,6 +11,7 @@ export default function Tasks() {
   const [allocation,setAllocation] = useState<any>(null);
   const [eligible,setEligible] = useState<any[]>([]);
   const [message,setMessage] = useState("");
+  const [selectedNode,setSelectedNode] = useState<string|null>(null);
   const [form,setForm] = useState({
     title:"", task_type:"compute", priority:2,
     required_cpu:2, required_memory:1024, required_memory_mb:1024,
@@ -82,11 +83,16 @@ export default function Tasks() {
     name:status,value:tasks.filter(task=>task.status===status).length,
   })).filter(item=>item.value>0);
   const nodeDistribution=taskDetails.reduce((items:any[],detail:any)=>{
-    const name=detail.selected_node?.name||"Unassigned";
+    if(!detail.selected_node)return items;
+    const name=detail.selected_node.name;
     const found=items.find(item=>item.name===name);
-    if(found) found.value+=1; else items.push({name,value:1});
+    const latency=Number(detail.selected_node.latency_ms)||0;
+    if(found){found.value+=1;found.latencyTotal+=latency}
+    else items.push({name,value:1,latencyTotal:latency});
     return items;
   },[]);
+  const allocatedTasks=tasks.filter(task=>["ASSIGNED","PROCESSING","COMPLETED"].includes(task.status)).length;
+  const visibleTasks=selectedNode?tasks.filter(task=>taskDetails.find(detail=>detail.task?.id===task.id)?.selected_node?.name===selectedNode):tasks;
   async function changePriority(id:number,priority:number){
     await api.patch(`/api/tasks/${id}/priority`,{priority});
     await load();
@@ -135,13 +141,13 @@ export default function Tasks() {
     {tasks.length>0&&<div className="chart-grid chart-grid-3">
       <ChartCard title="Task processing status" subtitle="Radial status distribution">
        <ResponsiveContainer width="100%" height={240}>
-        <RadialBarChart cx="50%" cy="55%" innerRadius="45%" outerRadius="100%" data={statusDistribution.map((item,i)=>({name:item.name,value:item.value,fill:["#2F80ED","#4FC3C4","#F2A65A","#17324D","#B91C1C"][i]}))} startAngle={210} endAngle={-30}>
-         <RadialBar dataKey="value" background={{fill:"#F1ECF8"}}/>
+        <RadialBarChart cx="50%" cy="55%" innerRadius="45%" outerRadius="100%" data={statusDistribution.map((item,i)=>({name:item.name,value:item.value,fill:["#B8E3E9","#B298E7","#F5B8D5","#F9BEDD","#B8E3E9","#B42332"][i]}))} startAngle={210} endAngle={-30}>
+         <RadialBar dataKey="value" background={{fill:"#F5F0FA"}}/>
          <Tooltip/>
         </RadialBarChart>
        </ResponsiveContainer>
       </ChartCard>
-      <ChartCard title="Task allocation distribution" subtitle="By selected edge node"><ResponsiveContainer width="100%" height={240}><PieChart><Pie data={nodeDistribution} dataKey="value" nameKey="name" innerRadius={55} outerRadius={82} paddingAngle={3}>{nodeDistribution.map((_,i)=><Cell key={i} fill={["#2F80ED","#4FC3C4","#F2A65A","#17324D","#7FB3D5"][i%5]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></ChartCard>
+      <ChartCard title="Task allocation distribution" subtitle="Tasks assigned to each edge node">{nodeDistribution.length===0?<EmptyState title="No active allocations" description="This distribution will appear when tasks are assigned to edge nodes."/>:<ResponsiveContainer width="100%" height={240}><PieChart><Pie data={nodeDistribution} dataKey="value" nameKey="name" innerRadius={55} outerRadius={82} paddingAngle={3}>{nodeDistribution.map((_,i)=><Cell key={i} fill={["#B298E7","#B8E3E9","#F5B8D5","#F9BEDD"][i%4]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer>}</ChartCard>
       <ChartCard title="Task lifecycle funnel" subtitle="Current stage volume">
        <div className="task-funnel">
         {[
@@ -152,25 +158,33 @@ export default function Tasks() {
         ].map((item,i)=><div key={item.stage} style={{width:`${100-i*12}%`}}><span>{item.stage}</span><strong>{item.value}</strong></div>)}
        </div>
       </ChartCard>
-       <ChartCard title="Task allocation flow" subtitle="Submitted tasks to selected nodes" className="chart-full">
-        <svg className="task-sankey" viewBox="0 0 700 260" role="img" aria-label="Task allocation flow">
+       <ChartCard title="Task-to-node allocation topology" subtitle="Select an edge node to filter the task table by actual allocations" className="chart-full">
+        <svg className="task-sankey" viewBox="0 0 700 260" role="img" aria-label="Task-to-node allocation topology">
           <defs>
-           <linearGradient id="taskFlowPastel" x1="0" x2="1"><stop offset="0" stopColor="#2F80ED"/><stop offset="1" stopColor="#4FC3C4"/></linearGradient>
+           <linearGradient id="taskFlowPastel" x1="0" x2="1"><stop offset="0" stopColor="#B298E7"/><stop offset="1" stopColor="#B8E3E9"/></linearGradient>
           </defs>
-          <rect x="20" y="105" width="150" height="50" rx="10" fill="#2F80ED" stroke="#17324D"/>
-          <text x="95" y="126" textAnchor="middle" fill="#FFFFFF" fontSize="12">Submitted</text>
-          <text x="95" y="145" textAnchor="middle" fill="#FFFFFF" fontSize="11">{tasks.length}</text>
-          <rect x="275" y="105" width="150" height="50" rx="10" fill="#DDF4F5" stroke="#17324D"/>
-          <text x="350" y="126" textAnchor="middle" fill="#17324D" fontSize="12">Processing</text>
-          <text x="350" y="145" textAnchor="middle" fill="#17324D" fontSize="11">{tasks.filter(t=>t.status==="PROCESSING").length}</text>
+          {allocatedTasks>0&&<path d="M170 130 C220 130 225 130 275 130" fill="none" stroke="url(#taskFlowPastel)" strokeWidth={Math.max(3,Math.min(16,allocatedTasks))} opacity=".7"/>}
+          <rect x="20" y="105" width="150" height="50" rx="10" fill="#B298E7" stroke="#6B5689"/>
+          <text x="95" y="126" textAnchor="middle" fill="#30243D" fontSize="12">Submitted</text>
+          <text x="95" y="145" textAnchor="middle" fill="#30243D" fontSize="11">{tasks.length}</text>
+          <rect x="275" y="105" width="150" height="50" rx="10" fill="#B8E3E9" stroke="#6B5689"/>
+          <text x="350" y="126" textAnchor="middle" fill="#30243D" fontSize="12">Allocated</text>
+          <text x="350" y="145" textAnchor="middle" fill="#30243D" fontSize="11">{allocatedTasks}</text>
           {nodeDistribution.slice(0,4).map((node,i)=>{
             const y=24+i*58;
-            return <g key={`${node.name}-${i}`}>
-              <path d={`M170 130 C220 130 225 ${y+22} 275 ${y+22}`} fill="none" stroke="url(#taskFlowGold)" strokeWidth={Math.max(3,Math.min(16,node.value*4))} opacity=".55"/>
-              <rect x="525" y={y} width="155" height="44" rx="9" fill="#FFFDF4" stroke="#D8CDA8"/>
-              <text x="602" y={y+18} textAnchor="middle" fill="#17324D" fontSize="11">{node.name}</text>
-              <text x="602" y={y+34} textAnchor="middle" fill="#756A5F" fontSize="10">{node.value} tasks</text>
-              <path d={`M425 ${y+22} C470 ${y+22} 480 ${y+22} 525 ${y+22}`} fill="none" stroke="#4FC3C4" strokeWidth={Math.max(3,Math.min(16,node.value*4))} opacity=".55"/>
+            return <g key={`${node.name}-${i}`} role="button" tabIndex={0} aria-label={`Filter tasks assigned to ${node.name}`} style={{cursor:"pointer"}}
+              onClick={()=>setSelectedNode(current=>current===node.name?null:node.name)}
+              onKeyDown={event=>{
+                if(event.key==="Enter"||event.key===" "){
+                  event.preventDefault();
+                  setSelectedNode(current=>current===node.name?null:node.name);
+                }
+              }}>
+              <title>{node.name}: {node.value} allocated tasks, {Math.round(node.latencyTotal/node.value)} ms latency</title>
+              <path d={`M425 130 C470 130 480 ${y+22} 525 ${y+22}`} fill="none" stroke="url(#taskFlowPastel)" strokeWidth={Math.max(3,Math.min(16,node.value))} opacity=".7"/>
+              <rect x="525" y={y} width="155" height="44" rx="9" fill="#F9BEDD" stroke="#C49AB0"/>
+              <text x="602" y={y+18} textAnchor="middle" fill="#30243D" fontSize="11">{node.name}</text>
+              <text x="602" y={y+34} textAnchor="middle" fill="#493C52" fontSize="10">{node.value} tasks · {Math.round(node.latencyTotal/node.value)} ms</text>
             </g>;
           })}
         </svg>
@@ -185,8 +199,8 @@ export default function Tasks() {
       <CalendarGrid activities={tasks.map(t=>({created_at:t.created_at}))}/>
     </div>
 
-    <div className="table card" style={{marginTop:"16px"}}><table><thead><tr><th>Task</th><th>Requirements</th><th>Status</th><th>Selected node</th><th>Estimated latency</th><th>Actions</th></tr></thead><tbody>
-      {tasks.map(t=>{
+    <div className="table card" style={{marginTop:"16px"}}>{selectedNode&&<div className="table-filter"><span>Showing tasks assigned to <strong>{selectedNode}</strong></span><button className="button-quiet" onClick={()=>setSelectedNode(null)}>Clear filter</button></div>}<table><thead><tr><th>Task</th><th>Requirements</th><th>Status</th><th>Selected node</th><th>Estimated latency</th><th>Actions</th></tr></thead><tbody>
+      {visibleTasks.map(t=>{
         const detail=taskDetails.find(d=>d.task?.id===t.id);
         const selected=detail?.selected_node;
         return <tr key={t.id}>
@@ -199,7 +213,7 @@ export default function Tasks() {
           {role==="admin"&&selected&&<select aria-label="Reassign task" onChange={e=>reassign(t.id,e.target.value)} defaultValue=""><option value="" disabled>Reassign</option>{eligible.map(n=><option key={n.node_id} value={n.node_id}>{n.name}</option>)}</select>}
           {role==="admin"&&!t.status.startsWith("ALLOC")&&<button className="secondary" onClick={()=>allocate(t.id)}>Recalculate</button>}</td>
         </tr>;
-      })}
+      })}{visibleTasks.length===0&&<tr><td colSpan={6}>{selectedNode?"No tasks are assigned to this node.":"No tasks found."}</td></tr>}
     </tbody></table></div>
   </>;
 }

@@ -25,8 +25,7 @@ export function EmptyState({title,description}: {title:string;description:string
   return <div className="empty-state"><h3>{title}</h3><p>{description}</p></div>;
 }
 
-export const MEC_CHART_COLORS = ["#2F80ED", "#4FC3C4", "#F2A65A", "#17324D", "#7FB3D5"];
-export const GOLDEN_CHART_COLORS = MEC_CHART_COLORS;
+export const MEC_CHART_COLORS = ["#B298E7", "#B8E3E9", "#F5B8D5", "#F9BEDD"];
 
 export function ChartLegend({items}:{items:{label:string;color:string}[]}) {
   return <div className="chart-legend">{items.map(item=><span key={item.label}>
@@ -34,12 +33,15 @@ export function ChartLegend({items}:{items:{label:string;color:string}[]}) {
   </span>)}</div>;
 }
 
-export function Heatmap({rows}:{rows:{label:string;values:number[]}[]}) {
-  return <div className="power-heatmap" role="img" aria-label="Simulated activity heatmap">
+export function Heatmap({rows}:{rows:{label:string;values:number[];unit?:string}[]}) {
+  return <div className="power-heatmap" role="img" aria-label="Activity heatmap">
     {rows.map(row=><div className="heatmap-row" key={row.label}>
       <strong>{row.label}</strong>
-      <div>{row.values.map((value,i)=><span key={i} title={`${value}%`}
-        style={{background:`rgba(79,195,196,${Math.max(.12,Math.min(.95,value/100))})`}}>{value}</span>)}</div>
+      <div>{row.values.map((value,i)=>{
+        const maximum=Math.max(1,...row.values);
+        const intensity=Math.max(.12,Math.min(.9,value/maximum));
+        return <span key={i} title={`${value}${row.unit||""}`} style={{background:`rgba(178,152,231,${intensity})`}}>{value}</span>;
+      })}</div>
     </div>)}
   </div>;
 }
@@ -52,15 +54,17 @@ export function Timeline({items}:{items:{title:string;detail:string;status:strin
   </div>;
 }
 
-export function NodeMap({nodes}:{nodes:{name:string;latitude?:number|null;longitude?:number|null;status:string}[]}) {
+export function NodeMap({nodes}:{nodes:{name:string;latitude?:number|null;longitude?:number|null;status:string;cpu_utilization?:number;memory_utilization?:number;latency_ms?:number}[]}) {
   const withLocation=nodes.filter(n=>n.latitude!=null&&n.longitude!=null);
   return <div className="power-node-map" role="img" aria-label="Edge node geographic map">
     <div className="map-grid"/>
+    {withLocation.length===0&&<div className="map-empty">No nodes have registered geographic coordinates.</div>}
     {withLocation.map((node,i)=>{
       const left=15+((node.longitude||0)+180)%360/360*70;
       const top=15+(90-(node.latitude||0))/180*70;
       return <div className={`map-node ${node.status==="Online"?"healthy":"offline"}`}
-        key={node.name} style={{left:`${left}%`,top:`${top}%`}} title={node.name}>
+        key={node.name} style={{left:`${left}%`,top:`${top}%`}}
+        title={`${node.name} · ${node.status} · CPU ${node.cpu_utilization??0}% · memory ${node.memory_utilization??0}% · latency ${node.latency_ms??0} ms`}>
         <i/><span>{node.name}</span>
       </div>;
     })}
@@ -71,7 +75,7 @@ export function Waterfall({items}:{items:{label:string;value:number}[]}) {
   return <div className="power-waterfall">
     {items.map((item,i)=><div key={item.label}>
       <span>{item.label}</span><i style={{height:`${Math.max(8,Math.min(100,Math.abs(item.value)))}%`,
-        background:item.value>=0?"#2F80ED":"#F2A65A"}}/>
+        background:item.value>=0?"#B298E7":"#F5B8D5"}}/>
       <strong>{item.value>0?"+":""}{item.value}</strong>
     </div>)}
   </div>;

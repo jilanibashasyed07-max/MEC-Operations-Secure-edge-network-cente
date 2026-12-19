@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import { Boxes, Gauge, ShieldCheck, FileChartColumn } from "lucide-react";
 import { CalendarGrid, ProgressBar } from "../components/WorkspaceMotion";
-import { ChartCard, MetricCard, PageHeader, GOLDEN_CHART_COLORS } from "../components/DesignSystem";
+import { ChartCard, MetricCard, PageHeader, MEC_CHART_COLORS, EmptyState } from "../components/DesignSystem";
 import { PieChart,Pie,Cell,ResponsiveContainer,Tooltip,RadialBarChart,RadialBar } from "recharts";
 
 export default function UserDashboard() {
@@ -40,19 +40,21 @@ export default function UserDashboard() {
  </div>
  <div className="chart-grid chart-grid-2">
   <ChartCard title="My task status" subtitle="Personal task distribution">
+   {statusData.length===0?<EmptyState title="No task data" description="Your task status distribution will appear after you submit a task."/>:
    <ResponsiveContainer width="100%" height={260}>
     <PieChart><Pie data={statusData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={3}
       label={({name,value})=>`${name}: ${value}`}>
-      {statusData.map((_,i)=><Cell key={i} fill={GOLDEN_CHART_COLORS[i%GOLDEN_CHART_COLORS.length]}/>)}
+      {statusData.map((_,i)=><Cell key={i} fill={MEC_CHART_COLORS[i%MEC_CHART_COLORS.length]}/>)}
     </Pie><Tooltip/></PieChart>
-   </ResponsiveContainer>
+   </ResponsiveContainer>}
   </ChartCard>
   <ChartCard title="Personal activity" subtitle="Current task counts">
+   {statusData.length===0?<EmptyState title="No activity data" description="Activity rings will appear after your tasks are recorded."/>:
    <ResponsiveContainer width="100%" height={260}>
-    <RadialBarChart cx="50%" cy="55%" innerRadius="45%" outerRadius="100%" data={statusData.map((item,i)=>({name:item.name,value:item.value,fill:GOLDEN_CHART_COLORS[i]}))} startAngle={210} endAngle={-30}>
-     <RadialBar dataKey="value" background={{fill:"#F0E8C7"}}/><Tooltip/>
+    <RadialBarChart cx="50%" cy="55%" innerRadius="45%" outerRadius="100%" data={statusData.map((item,i)=>({name:item.name,value:item.value,fill:MEC_CHART_COLORS[i%MEC_CHART_COLORS.length]}))} startAngle={210} endAngle={-30}>
+     <RadialBar dataKey="value" background={{fill:"#F5F0FA"}}/><Tooltip/>
     </RadialBarChart>
-   </ResponsiveContainer>
+   </ResponsiveContainer>}
   </ChartCard>
  </div>
  <CalendarGrid activities={tasks.map(t=>({created_at:t.created_at}))}/>
