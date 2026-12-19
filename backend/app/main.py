@@ -2,6 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app.database.database import engine, Base
 from app.models import models
@@ -99,6 +100,8 @@ app.include_router(advanced_router)
 
 @app.get("/api/health")
 def health():
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
     return {"status": "healthy", "simulated": True}
 
 

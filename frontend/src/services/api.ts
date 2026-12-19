@@ -1,6 +1,8 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 
-export const api = axios.create({ baseURL: "http://localhost:8000" });
+const configuredApiUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const apiBaseUrl = configuredApiUrl || (import.meta.env.DEV ? "http://localhost:8000" : "");
+export const api = axios.create({ baseURL: apiBaseUrl.replace(/\/+$/, "") });
 const getCache = new Map<string, { expiresAt: number; response: AxiosResponse }>();
 const inFlightGets = new Map<string, Promise<AxiosResponse>>();
 const originalGet = api.get.bind(api);

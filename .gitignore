@@ -4,8 +4,12 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .env
+.env.*
+!.env.example
 mec.db
 .venv/
 backend/.venv/
 frontend/node_modules/
 *.tsbuildinfo
+.vercel/
+frontend/.vercel/
