@@ -20,6 +20,17 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
+
+class UserPreference(Base):
+    __tablename__ = "user_preferences"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    notifications_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    security_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    appearance: Mapped[str] = mapped_column(String(30), default="pastel")
+    compact_layout: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class SystemSetting(Base):
     __tablename__ = "system_settings"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -105,6 +116,15 @@ class SecurityEvent(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     status: Mapped[str] = mapped_column(String(30), default="Open")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class SecurityEventReceipt(Base):
+    __tablename__ = "security_event_receipts"
+    __table_args__ = (UniqueConstraint("user_id", "event_id", name="uq_security_event_receipt"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("security_events.id"), index=True)
+    read_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class BlockedIP(Base):

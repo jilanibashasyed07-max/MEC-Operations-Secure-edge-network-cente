@@ -15,9 +15,11 @@ def simulator_start(payload: SimulatorRequest, db:Session=Depends(get_db), admin
     config=payload.model_dump()
     experiment=SimulationExperiment(name=payload.name,scenario=payload.scenario,status="RUNNING",
                                     config_json=json.dumps(config),created_by=admin.id)
-    db.add(experiment); db.commit(); db.refresh(experiment)
+    db.add(experiment); db.flush()
     experiment.results_json=json.dumps(run_simulation(config))
+    experiment.status="COMPLETED"
     db.commit()
+    db.refresh(experiment)
     return {"id":experiment.id,"status":experiment.status,"results":json.loads(experiment.results_json)}
 
 @router.get("/api/simulator/{experiment_id}")
@@ -31,6 +33,8 @@ def simulator_get(experiment_id:int, db:Session=Depends(get_db), admin:User=Depe
 def simulator_pause(experiment_id:int, db:Session=Depends(get_db), admin:User=Depends(require_admin)):
     experiment=db.get(SimulationExperiment,experiment_id)
     if not experiment: raise HTTPException(404,"Simulation experiment not found")
+    if experiment.status != "RUNNING":
+        raise HTTPException(409,"Only a running simulation can be paused")
     experiment.status="PAUSED"; db.commit(); return {"id":experiment.id,"status":experiment.status}
 
 @router.post("/api/simulator/{experiment_id}/reset")
@@ -38,7 +42,8 @@ def simulator_reset(experiment_id:int, db:Session=Depends(get_db), admin:User=De
     experiment=db.get(SimulationExperiment,experiment_id)
     if not experiment: raise HTTPException(404,"Simulation experiment not found")
     config=json.loads(experiment.config_json)
-    experiment.status="RUNNING"; experiment.results_json=json.dumps(run_simulation(config)); db.commit()
+    results=run_simulation(config)
+    experiment.status="COMPLETED"; experiment.results_json=json.dumps(results); db.commit()
     return {"id":experiment.id,"status":experiment.status,"results":json.loads(experiment.results_json)}
 
 @router.get("/api/simulator/{experiment_id}/results")

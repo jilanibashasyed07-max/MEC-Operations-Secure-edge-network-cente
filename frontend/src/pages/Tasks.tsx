@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
+import { apiErrorMessage } from "../services/errors";
 import { CalendarGrid, KanbanBoard, PriorityPill } from "../components/WorkspaceMotion";
-import { Tooltip,ResponsiveContainer,PieChart,Pie,Cell,RadialBarChart,RadialBar } from "recharts";
-import { ChartCard, PageHeader, EmptyState } from "../components/DesignSystem";
+import { ChartCard, PageHeader, EmptyState, DonutChart } from "../components/DesignSystem";
 
 export default function Tasks() {
   const role = (JSON.parse(localStorage.getItem("mec_user") || "{}").role || "user").toLowerCase();
@@ -11,6 +11,9 @@ export default function Tasks() {
   const [allocation,setAllocation] = useState<any>(null);
   const [eligible,setEligible] = useState<any[]>([]);
   const [message,setMessage] = useState("");
+  const [error,setError] = useState("");
+  const [loading,setLoading] = useState(true);
+  const [saving,setSaving] = useState(false);
   const [selectedNode,setSelectedNode] = useState<string|null>(null);
   const [form,setForm] = useState({
     title:"", task_type:"compute", priority:2,
@@ -19,21 +22,22 @@ export default function Tasks() {
     user_latitude:"", user_longitude:"",
   });
 
-  async function load() {
-    const rows=(await api.get("/api/tasks")).data;
-    setTasks(rows);
+  async function load(signal?:AbortSignal) {
+    const rows=(await api.get("/api/tasks",signal?{signal}:undefined)).data;
     const details=await Promise.all(rows.map(async (task:any) => {
-      try { return (await api.get(`/api/tasks/${task.id}/allocation`)).data; }
-      catch { return null; }
+      return (await api.get(`/api/tasks/${task.id}/allocation`,signal?{signal}:undefined)).data;
     }));
-    setTaskDetails(details.filter(Boolean));
+    setTasks(rows);
+    setTaskDetails(details);
   }
 
-  useEffect(()=>{load()},[]);
+  useEffect(()=>{const controller=new AbortController();load(controller.signal).catch(reason=>{if(!controller.signal.aborted)setError(apiErrorMessage(reason,"Could not load tasks and allocation details."))}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});return()=>controller.abort()},[]);
 
   async function submit(e:React.FormEvent) {
     e.preventDefault();
     setMessage("");
+    setError("");
+    setSaving(true);
     try {
       const payload:any={...form,
         required_memory_mb: Number(form.required_memory_mb),
@@ -51,64 +55,79 @@ export default function Tasks() {
       const allocationRecord=data.allocation;
       setAllocation(allocationRecord);
       setEligible(data.eligible_nodes || []);
-      setMessage(allocationRecord.status==="ASSIGNED"
-        ? `Task submitted and automatically assigned to ${data.selected_node?.name || "an edge node"}.`
-        : "Task submitted, but no suitable edge node is currently available. It is WAITING and will be retried.");
       setForm({title:"",task_type:"compute",priority:2,required_cpu:2,required_memory:1024,
         required_memory_mb:1024,required_bandwidth:50,max_latency_ms:100,task_size_mb:100,
         user_latitude:"",user_longitude:""});
-      await load();
-    } catch(error:any) {
-      setMessage(error.response?.data?.detail || "Task submission failed.");
-    }
+      setMessage(allocationRecord.status==="ASSIGNED"
+        ? `Task submitted and automatically assigned to ${data.selected_node?.name || "an edge node"}.`
+        : "Task submitted and waiting for an available edge node.");
+      try{await load()}catch(reason){setError(`Task submitted, but the list could not refresh: ${apiErrorMessage(reason,"refresh failed.")}`)}
+    } catch(reason) {
+      setError(apiErrorMessage(reason,"Task submission failed."));
+    } finally {setSaving(false)}
   }
 
   async function allocate(id:number) {
-    const {data}=await api.post(`/api/tasks/${id}/allocate`);
-    setAllocation(data); await load();
+    setError("");setMessage("");setSaving(true);
+    try{const {data}=await api.post(`/api/tasks/${id}/allocate`);setAllocation(data);setMessage("Task allocation recalculated.");try{await load()}catch(reason){setError(`Allocation updated, but the list could not refresh: ${apiErrorMessage(reason,"refresh failed.")}`)}}
+    catch(reason){setError(apiErrorMessage(reason,"Task allocation failed."))}
+    finally{setSaving(false)}
   }
 
   async function retry(id:number) {
-    const {data}=await api.post(`/api/tasks/${id}/retry`);
-    setAllocation(data.allocation); setMessage(data.task.status==="ASSIGNED"?"Task successfully assigned after retry.":"Task is still waiting for a suitable edge node."); await load();
+    setError("");setMessage("");setSaving(true);
+    try{const {data}=await api.post(`/api/tasks/${id}/retry`);
+      setAllocation(data.allocation);setMessage(data.task.status==="ASSIGNED"?"Task successfully assigned after retry.":"Task is still waiting for a suitable edge node.");
+      try{await load()}catch(reason){setError(`Retry completed, but the task list could not refresh: ${apiErrorMessage(reason,"refresh failed.")}`)}
+    }catch(reason){setError(apiErrorMessage(reason,"Task retry failed."))}
+    finally{setSaving(false)}
   }
 
   async function reassign(id:number,nodeId:string) {
     if(!nodeId) return;
-    await api.post(`/api/tasks/${id}/reassign`,{node_id:Number(nodeId)});
-    setMessage("Task reassigned successfully."); await load();
+    setError("");setMessage("");setSaving(true);
+    try{await api.post(`/api/tasks/${id}/reassign`,{node_id:Number(nodeId)});setMessage("Task reassigned successfully.");try{await load()}catch(reason){setError(`Task reassigned, but the list could not refresh: ${apiErrorMessage(reason,"refresh failed.")}`)}}
+    catch(reason){setError(apiErrorMessage(reason,"Task reassignment failed."))}
+    finally{setSaving(false)}
   }
 
   const statusDistribution=["PENDING","ASSIGNED","PROCESSING","COMPLETED","WAITING","FAILED"].map(status=>({
     name:status,value:tasks.filter(task=>task.status===status).length,
-  })).filter(item=>item.value>0);
+  })).filter(item=>item.value>0).map(item=>({...item,color:item.name==="FAILED"?"#B42332":item.name==="COMPLETED"?"#4D8A68":undefined}));
   const nodeDistribution=taskDetails.reduce((items:any[],detail:any)=>{
     if(!detail.selected_node)return items;
     const name=detail.selected_node.name;
     const found=items.find(item=>item.name===name);
     const latency=Number(detail.selected_node.latency_ms)||0;
-    if(found){found.value+=1;found.latencyTotal+=latency}
+    if(found)    {found.value+=1;found.latencyTotal+=latency}
     else items.push({name,value:1,latencyTotal:latency});
     return items;
-  },[]);
+  },[]).map((item:any)=>({...item,detail:`Average latency ${Math.round(item.latencyTotal/item.value)} ms`}));
   const allocatedTasks=tasks.filter(task=>["ASSIGNED","PROCESSING","COMPLETED"].includes(task.status)).length;
   const visibleTasks=selectedNode?tasks.filter(task=>taskDetails.find(detail=>detail.task?.id===task.id)?.selected_node?.name===selectedNode):tasks;
   async function changePriority(id:number,priority:number){
-    await api.patch(`/api/tasks/${id}/priority`,{priority});
-    await load();
+    if(saving)return;
+    setError("");setMessage("");setSaving(true);
+    try{await api.patch(`/api/tasks/${id}/priority`,{priority});setMessage("Task priority updated.");try{await load()}catch(reason){setError(`Priority updated, but the task list could not refresh: ${apiErrorMessage(reason,"refresh failed.")}`)}}
+    catch(reason){setError(apiErrorMessage(reason,"Task priority update failed."))}
+    finally{setSaving(false)}
   }
   async function changeStatus(id:number,status:string){
+    if(saving)return;
+    setError("");setMessage("");setSaving(true);
     try{
       await api.patch(`/api/tasks/${id}/status`,{status});
-      await load();
-    }catch(error:any){
-      setMessage(error.response?.data?.detail || "Task status update failed.");
-    }
+      setMessage("Task status updated.");
+      try{await load()}catch(reason){setError(`Status updated, but the task list could not refresh: ${apiErrorMessage(reason,"refresh failed.")}`)}
+    }catch(reason){setError(apiErrorMessage(reason,"Task status update failed."))}
+    finally{setSaving(false)}
   }
 
   return <>
     <PageHeader title="Task Allocation" description="Automatic deterministic edge-node selection"/>
-    {message&&<div className={`alert ${allocation?.status==="ASSIGNED"?"success":message.includes("successfully")?"success":"error"}`}>{message}</div>}
+    {error&&<div className="alert error" role="alert">{error}</div>}
+    {message&&<div className="alert success" role="status">{message}</div>}
+    {loading&&<div className="card settings-card" role="status">Loading tasks...</div>}
 
     {allocation&&<section className="card chart-card allocation-result">
       <h2>Automatic allocation result</h2>
@@ -131,7 +150,7 @@ export default function Tasks() {
       <input type="number" min="1" placeholder="Task size MB" value={form.task_size_mb} onChange={e=>setForm({...form,task_size_mb:+e.target.value})}/>
       <input type="number" step="any" placeholder="Your latitude" value={form.user_latitude} onChange={e=>setForm({...form,user_latitude:e.target.value})}/>
       <input type="number" step="any" placeholder="Your longitude" value={form.user_longitude} onChange={e=>setForm({...form,user_longitude:e.target.value})}/>
-      <button className="primary" type="submit">Submit task</button>
+      <button className="primary" type="submit" disabled={saving}>{saving?"Submitting...":"Submit task"}</button>
     </form>
 
     {eligible.length>0&&<div className="table card"><h2 style={{padding:"14px 14px 0"}}>Edge-node comparison</h2><table><thead><tr><th>Node</th><th>Location</th><th>Available CPU</th><th>Available memory</th><th>Latency</th><th>Score</th><th>Result</th></tr></thead><tbody>
@@ -139,15 +158,10 @@ export default function Tasks() {
     </tbody></table></div>}
 
     {tasks.length>0&&<div className="chart-grid chart-grid-3">
-      <ChartCard title="Task processing status" subtitle="Radial status distribution">
-       <ResponsiveContainer width="100%" height={240}>
-        <RadialBarChart cx="50%" cy="55%" innerRadius="45%" outerRadius="100%" data={statusDistribution.map((item,i)=>({name:item.name,value:item.value,fill:["#B8E3E9","#B298E7","#F5B8D5","#F9BEDD","#B8E3E9","#B42332"][i]}))} startAngle={210} endAngle={-30}>
-         <RadialBar dataKey="value" background={{fill:"#F5F0FA"}}/>
-         <Tooltip/>
-        </RadialBarChart>
-       </ResponsiveContainer>
+      <ChartCard title="Task processing status" subtitle="Task counts by status">
+       <DonutChart data={statusDistribution} totalLabel="Tasks"/>
       </ChartCard>
-      <ChartCard title="Task allocation distribution" subtitle="Tasks assigned to each edge node">{nodeDistribution.length===0?<EmptyState title="No active allocations" description="This distribution will appear when tasks are assigned to edge nodes."/>:<ResponsiveContainer width="100%" height={240}><PieChart><Pie data={nodeDistribution} dataKey="value" nameKey="name" innerRadius={55} outerRadius={82} paddingAngle={3}>{nodeDistribution.map((_,i)=><Cell key={i} fill={["#B298E7","#B8E3E9","#F5B8D5","#F9BEDD"][i%4]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer>}</ChartCard>
+      <ChartCard title="Task allocation distribution" subtitle="Assigned tasks and average node latency">{nodeDistribution.length===0?<EmptyState title="No active allocations" description="This distribution will appear when tasks are assigned to edge nodes."/>:<DonutChart data={nodeDistribution} totalLabel="Allocated" unit=" tasks"/>}</ChartCard>
       <ChartCard title="Task lifecycle funnel" subtitle="Current stage volume">
        <div className="task-funnel">
         {[
@@ -209,9 +223,9 @@ export default function Tasks() {
           <td><span className={`badge ${t.status==="ASSIGNED"||t.status==="COMPLETED"?"green":t.status==="WAITING"||t.status==="FAILED"?"red":"amber"}`}>{t.status}</span></td>
           <td>{selected?`${selected.name} — ${selected.location}`:"Not assigned"}</td>
           <td>{detail?.allocation?.estimated_latency ? `${detail.allocation.estimated_latency} ms`:"-"}</td>
-          <td>{(t.status==="WAITING"||t.status==="FAILED")&&<button className="secondary" onClick={()=>retry(t.id)}>Retry</button>}
-          {role==="admin"&&selected&&<select aria-label="Reassign task" onChange={e=>reassign(t.id,e.target.value)} defaultValue=""><option value="" disabled>Reassign</option>{eligible.map(n=><option key={n.node_id} value={n.node_id}>{n.name}</option>)}</select>}
-          {role==="admin"&&!t.status.startsWith("ALLOC")&&<button className="secondary" onClick={()=>allocate(t.id)}>Recalculate</button>}</td>
+          <td>{(t.status==="WAITING"||t.status==="FAILED")&&<button className="secondary" disabled={saving} onClick={()=>retry(t.id)}>Retry</button>}
+          {role==="admin"&&selected&&<select aria-label="Reassign task" disabled={saving} onChange={e=>reassign(t.id,e.target.value)} defaultValue=""><option value="" disabled>Reassign</option>{(detail?.eligible_nodes||eligible).filter((n:any)=>n.eligible).map((n:any)=><option key={n.node_id} value={n.node_id}>{n.name}</option>)}</select>}
+          {role==="admin"&&!t.status.startsWith("ALLOC")&&<button className="secondary" disabled={saving} onClick={()=>allocate(t.id)}>Recalculate</button>}</td>
         </tr>;
       })}{visibleTasks.length===0&&<tr><td colSpan={6}>{selectedNode?"No tasks are assigned to this node.":"No tasks found."}</td></tr>}
     </tbody></table></div>

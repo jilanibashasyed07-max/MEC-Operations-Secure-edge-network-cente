@@ -1,0 +1,10 @@
+import axios from "axios";
+
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    const detail = error.response?.data?.detail;
+    if (typeof detail === "string" && detail.trim()) return detail;
+    if (typeof error.response?.data?.message === "string") return error.response.data.message;
+  }
+  return fallback;
+}

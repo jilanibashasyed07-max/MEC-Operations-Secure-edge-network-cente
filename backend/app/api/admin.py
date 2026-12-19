@@ -3,8 +3,14 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 from app.database.database import get_db
 from app.models.models import User, AuditLog, SystemSetting
-from app.schemas.schemas import SettingUpdate, UserOut, RoleUpdate
+from app.schemas.schemas import AdminConfiguration, SettingUpdate, UserOut, RoleUpdate
 from app.api.auth import require_admin
+from app.services.system_settings import (
+    SETTING_KEYS,
+    ConfigurationError,
+    get_admin_configuration,
+    save_admin_configuration,
+)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -19,8 +25,34 @@ def get_settings(db: Session = Depends(get_db), admin: User = Depends(require_ad
     return db.query(SystemSetting).order_by(SystemSetting.key).all()
 
 
+@router.get("/configuration", response_model=AdminConfiguration)
+def get_configuration(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    try:
+        return get_admin_configuration(db)
+    except ConfigurationError as exc:
+        raise HTTPException(500, str(exc)) from exc
+
+
+@router.put("/configuration", response_model=AdminConfiguration)
+def update_configuration(
+    payload: AdminConfiguration,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    save_admin_configuration(db, payload.model_dump())
+    db.add(AuditLog(
+        user_id=admin.id,
+        action="configuration.updated",
+        details="Updated system, network and security configuration",
+    ))
+    db.commit()
+    return get_admin_configuration(db)
+
+
 @router.put("/settings")
 def update_setting(payload: SettingUpdate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    if payload.key in SETTING_KEYS.values():
+        raise HTTPException(400, "Manage this setting through /api/admin/configuration")
     setting = db.query(SystemSetting).filter(SystemSetting.key == payload.key).first()
     if setting:
         setting.value = payload.value

@@ -1,15 +1,22 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
+import { apiErrorMessage } from "../services/errors";
 import { Boxes, Gauge, ShieldCheck, FileChartColumn } from "lucide-react";
 import { CalendarGrid, ProgressBar } from "../components/WorkspaceMotion";
-import { ChartCard, MetricCard, PageHeader, MEC_CHART_COLORS, EmptyState } from "../components/DesignSystem";
-import { PieChart,Pie,Cell,ResponsiveContainer,Tooltip,RadialBarChart,RadialBar } from "recharts";
+import { ChartCard, MetricCard, PageHeader, EmptyState, DonutChart, Timeline } from "../components/DesignSystem";
 
 export default function UserDashboard() {
  const [summary,setSummary]=useState<any>({});
  const [tasks,setTasks]=useState<any[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
  useEffect(()=>{
-  Promise.all([api.get("/api/dashboard/user-summary"),api.get("/api/tasks")]).then(([a,b])=>{setSummary(a.data);setTasks(b.data)}).catch(()=>{});
+  let active=true;
+  Promise.all([api.get("/api/dashboard/user-summary"),api.get("/api/tasks")])
+   .then(([a,b])=>{if(active){setSummary(a.data);setTasks(b.data);setError("")}})
+   .catch(reason=>{if(active)setError(apiErrorMessage(reason,"Could not load your dashboard data."))})
+   .finally(()=>{if(active)setLoading(false)});
+  return()=>{active=false};
  },[]);
  const cards=[
   {label:"Submitted tasks",value:summary.submitted_tasks||0,Icon:Boxes,detail:"Tasks submitted by your account"},
@@ -25,9 +32,11 @@ export default function UserDashboard() {
   {name:"Completed",value:completed},
   {name:"Waiting",value:tasks.filter(t=>t.status==="WAITING").length},
   {name:"Failed",value:tasks.filter(t=>t.status==="FAILED").length},
- ].filter(item=>item.value>0);
+ ].filter(item=>item.value>0).map(item=>({...item,color:item.name==="Failed"?"#B42332":item.name==="Completed"?"#4D8A68":undefined}));
  return <>
  <PageHeader title="User Dashboard" description="Your tasks, permitted network statistics and reports"/>
+ {error&&<div className="alert error" role="alert">{error}</div>}
+ {loading&&<div className="card settings-card" role="status">Loading your dashboard...</div>}
  <div className="metric-grid">
   {cards.map(card=>{
    const tone = card.label.includes("Allocated") ? "green" : card.label.includes("Pending") ? "amber" : "blue";
@@ -41,20 +50,11 @@ export default function UserDashboard() {
  <div className="chart-grid chart-grid-2">
   <ChartCard title="My task status" subtitle="Personal task distribution">
    {statusData.length===0?<EmptyState title="No task data" description="Your task status distribution will appear after you submit a task."/>:
-   <ResponsiveContainer width="100%" height={260}>
-    <PieChart><Pie data={statusData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={3}
-      label={({name,value})=>`${name}: ${value}`}>
-      {statusData.map((_,i)=><Cell key={i} fill={MEC_CHART_COLORS[i%MEC_CHART_COLORS.length]}/>)}
-    </Pie><Tooltip/></PieChart>
-   </ResponsiveContainer>}
+    <DonutChart data={statusData} totalLabel="Tasks"/>}
   </ChartCard>
-  <ChartCard title="Personal activity" subtitle="Current task counts">
-   {statusData.length===0?<EmptyState title="No activity data" description="Activity rings will appear after your tasks are recorded."/>:
-   <ResponsiveContainer width="100%" height={260}>
-    <RadialBarChart cx="50%" cy="55%" innerRadius="45%" outerRadius="100%" data={statusData.map((item,i)=>({name:item.name,value:item.value,fill:MEC_CHART_COLORS[i%MEC_CHART_COLORS.length]}))} startAngle={210} endAngle={-30}>
-     <RadialBar dataKey="value" background={{fill:"#F5F0FA"}}/><Tooltip/>
-    </RadialBarChart>
-   </ResponsiveContainer>}
+  <ChartCard title="Recent task activity" subtitle="Your latest task records">
+   {tasks.length===0?<EmptyState title="No activity data" description="Recent task updates will appear here."/>:
+    <Timeline items={tasks.slice(0,8).map(task=>({title:task.title||`Task #${task.id}`,detail:`${task.task_type} · ${task.status}`,status:task.status,time:task.created_at}))}/>}
   </ChartCard>
  </div>
  <CalendarGrid activities={tasks.map(t=>({created_at:t.created_at}))}/>

@@ -1,6 +1,59 @@
-import axios from "axios";
+import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 
 export const api = axios.create({ baseURL: "http://localhost:8000" });
+const getCache = new Map<string, { expiresAt: number; response: AxiosResponse }>();
+const inFlightGets = new Map<string, Promise<AxiosResponse>>();
+const originalGet = api.get.bind(api);
+let cacheGeneration = 0;
+const cacheDurationMs = 30_000;
+
+function cacheKey(url: string, config?: AxiosRequestConfig) {
+  return `${localStorage.getItem("mec_token") || ""}:${url}:${JSON.stringify(config?.params || {})}`;
+}
+
+export function clearGetCache() {
+  cacheGeneration += 1;
+  getCache.clear();
+  inFlightGets.clear();
+}
+
+export function getFresh<T = any>(url: string, config?: AxiosRequestConfig) {
+  return originalGet<T>(url, config);
+}
+
+api.get = ((url: string, config?: AxiosRequestConfig) => {
+  if (config?.responseType === "blob") return originalGet(url, config);
+  const key = cacheKey(url, config);
+  const cached = getCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return Promise.resolve({ ...cached.response, config: config || cached.response.config });
+  }
+  if (cached) getCache.delete(key);
+  if (config?.signal) return originalGet(url, config);
+
+  const existing = inFlightGets.get(key);
+  if (existing) return existing;
+
+  const generation = cacheGeneration;
+  const request = originalGet(url, config);
+  inFlightGets.set(key, request);
+  request.then(
+    (response) => {
+      if (generation === cacheGeneration) {
+        if (getCache.size >= 200) {
+          const oldestKey = getCache.keys().next().value;
+          if (oldestKey) getCache.delete(oldestKey);
+        }
+        getCache.set(key, { response, expiresAt: Date.now() + cacheDurationMs });
+      }
+      if (inFlightGets.get(key) === request) inFlightGets.delete(key);
+    },
+    () => {
+      if (inFlightGets.get(key) === request) inFlightGets.delete(key);
+    },
+  );
+  return request;
+}) as typeof api.get;
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("mec_token");
@@ -9,9 +62,15 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.config.method && !["get", "head", "options"].includes(response.config.method.toLowerCase())) {
+      clearGetCache();
+    }
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401) {
+      clearGetCache();
       localStorage.removeItem("mec_token");
       localStorage.removeItem("mec_user");
       if (!window.location.pathname.startsWith("/login")) {

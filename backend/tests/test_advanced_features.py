@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from app.main import app
 from app.database.database import Base, engine, SessionLocal
-from app.models.models import EdgeNode, Task, TaskAllocation, FailoverEvent
+from app.models.models import EdgeNode, Task, TaskAllocation, FailoverEvent, SimulationExperiment
 from app.services.failover import failover_for_node
 from app.services.experiments import benchmark, run_simulation
 
@@ -125,6 +125,35 @@ def test_benchmark_reproducible_and_fair():
         assert value["successful_allocations"]+value["waiting_tasks"]+value["failed_allocations"]<=30
 
 
+def test_simulator_scenarios_apply_their_configured_effects():
+    base = {
+        "node_count": 4,
+        "task_count": 30,
+        "cpu_utilization": 50,
+        "memory_utilization": 50,
+        "network_latency_ms": 20,
+        "bandwidth_mbps": 1000,
+        "traffic_intensity": 1,
+        "simulation_duration": 30,
+        "failed_node_ids": [],
+        "add_node": False,
+    }
+    normal = run_simulation({**base, "scenario": "node_failure"})
+    high_cpu = run_simulation({**base, "scenario": "high_cpu"})
+    memory_overload = run_simulation({**base, "scenario": "memory_overload"})
+    congestion = run_simulation({**base, "scenario": "network_congestion"})
+    traffic = run_simulation({**base, "scenario": "increased_traffic"})
+    added_node = run_simulation({**base, "scenario": "add_node"})
+    multiple_failures = run_simulation({**base, "scenario": "multiple_failures"})
+
+    assert high_cpu["modified"]["cpu_utilization"] >= 95
+    assert memory_overload["modified"]["memory_utilization"] >= 95
+    assert congestion["modified"]["latency_ms"] > congestion["initial"]["latency_ms"]
+    assert traffic["modified"]["bandwidth_mbps"] < normal["modified"]["bandwidth_mbps"]
+    assert added_node["modified"]["node_count"] == base["node_count"] + 1
+    assert multiple_failures["allocated_tasks"] <= normal["allocated_tasks"]
+
+
 def test_admin_advanced_permissions():
     with TestClient(app) as client:
         admin=login(client,"admin@mec.example.com","Admin@123!")
@@ -133,3 +162,30 @@ def test_admin_advanced_permissions():
         assert client.post("/api/benchmark/run",headers=user,json={"task_count":10,"node_count":3,"seed":42}).status_code==403
         assert client.get("/api/failover/statistics",headers=admin).status_code==200
         assert client.get("/api/failover/statistics",headers=user).status_code==200
+
+
+def test_simulation_experiments_complete_and_reset_truthfully():
+    with TestClient(app) as client:
+        admin=login(client,"admin@mec.example.com","Admin@123!")
+        experiment_id=None
+        try:
+            response=client.post("/api/simulator/start",headers=admin,json={
+                "name":"Test simulator lifecycle",
+                "scenario":"add_node",
+                "node_count":2,
+                "task_count":3,
+            })
+            assert response.status_code==200
+            experiment=response.json()
+            experiment_id=experiment["id"]
+            assert experiment["status"]=="COMPLETED"
+            assert client.post(f"/api/simulator/{experiment_id}/pause",headers=admin).status_code==409
+            reset=client.post(f"/api/simulator/{experiment_id}/reset",headers=admin)
+            assert reset.status_code==200
+            assert reset.json()["status"]=="COMPLETED"
+        finally:
+            if experiment_id is not None:
+                db=SessionLocal()
+                db.query(SimulationExperiment).filter(SimulationExperiment.id==experiment_id).delete()
+                db.commit()
+                db.close()

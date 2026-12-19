@@ -4,6 +4,7 @@ from sqlalchemy import desc
 from app.database.database import SessionLocal
 from app.models.models import EdgeNode, NetworkMetric, SecurityEvent, Task
 from app.services.allocation import allocate_task
+from app.services.system_settings import get_admin_configuration
 
 
 async def simulation_loop(broadcast):
@@ -43,12 +44,26 @@ async def simulation_loop(broadcast):
             )
             db.add(metric)
 
-            if random.random() < 0.12:
+            config = get_admin_configuration(db)
+            latency_warning = metric.average_latency >= config["latency_warning_ms"]
+            packet_loss_warning = metric.packet_loss >= config["packet_loss_warning_percent"]
+            if random.random() < 0.12 or latency_warning or packet_loss_warning:
+                threshold_exceeded = latency_warning or packet_loss_warning
                 db.add(SecurityEvent(
-                    event_type=random.choice(["Excessive traffic", "Suspicious IP activity", "Abnormal request size"]),
-                    severity=random.choice(["Low", "Medium", "High"]),
+                    event_type=(
+                        "Network threshold exceeded"
+                        if threshold_exceeded
+                        else random.choice(["Excessive traffic", "Suspicious IP activity", "Abnormal request size"])
+                    ),
+                    severity="High" if threshold_exceeded else random.choice(["Low", "Medium"]),
                     source_ip=f"198.51.{random.randint(10, 99)}.{random.randint(10, 99)}",
-                    description="Rule engine detected a configurable simulated suspicious pattern.",
+                    description=(
+                        f"Configured threshold exceeded: latency {metric.average_latency} ms "
+                        f"(warning {config['latency_warning_ms']} ms), packet loss "
+                        f"{metric.packet_loss}% (warning {config['packet_loss_warning_percent']}%)."
+                        if threshold_exceeded
+                        else "Rule engine detected a simulated suspicious pattern."
+                    ),
                 ))
             db.commit()
             await broadcast({

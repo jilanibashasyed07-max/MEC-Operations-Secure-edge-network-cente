@@ -5,8 +5,29 @@ from app.services.allocation import WEIGHTS
 
 def in_memory_nodes(config):
     nodes=[]
+    scenario=config["scenario"]
     failed=set(config.get("failed_node_ids", []))
+    if scenario=="node_failure" and not failed:
+        failed.add(1)
+    if scenario=="multiple_failures" and not failed:
+        failed.update(range(1,min(config["node_count"],max(2,config["node_count"]//2))+1))
+    traffic_multiplier=max(0.1,config.get("traffic_intensity",1))
+    if scenario=="increased_traffic":
+        traffic_multiplier=max(2,traffic_multiplier)
     for i in range(config["node_count"]):
+        cpu_utilization=config["cpu_utilization"]
+        memory_utilization=config["memory_utilization"]
+        latency_ms=config["network_latency_ms"]
+        bandwidth_mbps=config["bandwidth_mbps"]/(i+1)
+        if scenario=="high_cpu":
+            cpu_utilization=max(cpu_utilization,95)
+        if scenario=="memory_overload":
+            memory_utilization=max(memory_utilization,95)
+        if scenario=="network_congestion":
+            latency_ms*=1.4
+            bandwidth_mbps*=0.5
+        if scenario=="increased_traffic":
+            bandwidth_mbps/=traffic_multiplier
         nodes.append({
             "id": i+1,
             "name": f"Sim Node {i+1}",
@@ -14,14 +35,14 @@ def in_memory_nodes(config):
             "longitude": 70 + i * 3,
             "cpu_capacity": 16,
             "memory_capacity_mb": 32768,
-            "cpu_utilization": config["cpu_utilization"],
-            "memory_utilization": config["memory_utilization"],
-            "latency_ms": config["network_latency_ms"] + i * 3,
-            "bandwidth_mbps": config["bandwidth_mbps"] / (i+1),
+            "cpu_utilization": cpu_utilization,
+            "memory_utilization": memory_utilization,
+            "latency_ms": latency_ms + i * 3,
+            "bandwidth_mbps": bandwidth_mbps,
             "status": "Offline" if i+1 in failed else "Online",
             "enabled": i+1 not in failed,
         })
-    if config.get("add_node"):
+    if config.get("add_node") or scenario=="add_node":
         nodes.append({"id": len(nodes)+1,"name":"Sim New Node","latitude":20,"longitude":78,
                       "cpu_capacity":32,"memory_capacity_mb":65536,"cpu_utilization":20,
                       "memory_utilization":25,"latency_ms":8,"bandwidth_mbps":config["bandwidth_mbps"],
@@ -31,11 +52,14 @@ def in_memory_nodes(config):
 
 def run_simulation(config):
     nodes=in_memory_nodes(config)
+    traffic_multiplier=max(0.1,config.get("traffic_intensity",1))
+    if config["scenario"]=="increased_traffic":
+        traffic_multiplier=max(2,traffic_multiplier)
     tasks=[{
         "id": i+1,
         "required_cpu": 1 + (i % 8),
         "required_memory_mb": 512 + (i % 12)*512,
-        "required_bandwidth": 20 + (i % 5)*20,
+        "required_bandwidth": (20 + (i % 5)*20)*traffic_multiplier,
         "max_latency_ms": 150,
         "task_size_mb": 50 + i % 100,
         "latitude": 15 + i % 10,
@@ -55,9 +79,6 @@ def run_simulation(config):
         if not eligible:
             waiting+=1
             continue
-        scenario=config["scenario"]
-        if scenario=="network_congestion":
-            eligible=sorted(eligible,key=lambda n:n["latency_ms"])[:]
         selected=min(eligible,key=lambda n:n["latency_ms"])
         latency=selected["latency_ms"]+task["task_size_mb"]/max(selected["bandwidth_mbps"],1)*8
         latencies.append(round(latency,2))
@@ -66,8 +87,14 @@ def run_simulation(config):
         selected["memory_utilization"]=min(100,selected["memory_utilization"]+task["required_memory_mb"]/selected["memory_capacity_mb"]*100)
 
     return {
-        "initial": {"node_count": len(nodes), "cpu_utilization": config["cpu_utilization"], "memory_utilization": config["memory_utilization"], "latency_ms": config["network_latency_ms"], "bandwidth_mbps": config["bandwidth_mbps"]},
-        "modified": {"node_count": len(nodes), "cpu_utilization": config["cpu_utilization"], "memory_utilization": config["memory_utilization"], "latency_ms": config["network_latency_ms"]*(1.4 if config["scenario"]=="network_congestion" else 1), "bandwidth_mbps": config["bandwidth_mbps"]*(.5 if config["scenario"]=="network_congestion" else 1)},
+        "initial": {"node_count": config["node_count"], "cpu_utilization": config["cpu_utilization"], "memory_utilization": config["memory_utilization"], "latency_ms": config["network_latency_ms"], "bandwidth_mbps": config["bandwidth_mbps"]},
+        "modified": {
+            "node_count": len(nodes),
+            "cpu_utilization": round(sum(n["cpu_utilization"] for n in nodes)/len(nodes),2),
+            "memory_utilization": round(sum(n["memory_utilization"] for n in nodes)/len(nodes),2),
+            "latency_ms": round(sum(n["latency_ms"] for n in nodes)/len(nodes),2),
+            "bandwidth_mbps": round(sum(n["bandwidth_mbps"] for n in nodes)/len(nodes),2),
+        },
         "total_tasks": config["task_count"],
         "allocated_tasks": allocated,
         "waiting_tasks": waiting,
@@ -75,7 +102,7 @@ def run_simulation(config):
         "average_latency": round(sum(latencies)/len(latencies),2) if latencies else 0,
         "average_cpu": round(sum(n["cpu_utilization"] for n in nodes)/len(nodes),2),
         "average_memory": round(sum(n["memory_utilization"] for n in nodes)/len(nodes),2),
-        "failover_success_rate": 100 if config["scenario"]!="multiple_failures" else round(allocated/max(config["task_count"],1)*100,2),
+        "failover_success_rate": round(allocated/max(config["task_count"],1)*100,2),
         "scenario": config["scenario"],
     }
 

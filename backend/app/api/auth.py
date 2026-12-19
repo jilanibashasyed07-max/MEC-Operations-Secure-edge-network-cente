@@ -3,17 +3,30 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from jose import JWTError, jwt
 from app.database.database import get_db
-from app.models.models import User, AuditLog, SystemSetting
-from app.schemas.schemas import UserCreate, Login, Token, UserOut, ProfileUpdate, PasswordUpdate, RoleUpdate, SettingUpdate, AdminAccountCreate, AccountUpdate
+from app.models.models import User, AuditLog, UserPreference
+from app.schemas.schemas import UserCreate, Login, Token, UserOut, ProfileUpdate, PasswordUpdate, RoleUpdate, AdminAccountCreate, AccountUpdate, UserPreferencesOut, UserPreferencesUpdate
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.config import settings
+from app.services.system_settings import ConfigurationError, get_admin_configuration
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 bearer = HTTPBearer()
 
 
+def admin_configuration(db: Session) -> dict:
+    try:
+        return get_admin_configuration(db)
+    except ConfigurationError as exc:
+        raise HTTPException(500, str(exc)) from exc
+
+
 @router.post("/register", response_model=UserOut, status_code=201)
 def register(payload: UserCreate, db: Session = Depends(get_db)):
+    config = admin_configuration(db)
+    if not config["registration_enabled"]:
+        raise HTTPException(403, "Public registration is disabled")
+    if len(payload.password) < config["password_min_length"]:
+        raise HTTPException(422, f"Password must contain at least {config['password_min_length']} characters")
     if db.query(User).filter(User.email == payload.email.lower()).first():
         raise HTTPException(409, "Email already registered")
     user = User(name=payload.name, email=payload.email.lower(), password_hash=hash_password(payload.password), role="user")
@@ -28,8 +41,17 @@ def login(payload: Login, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == payload.email.lower()).first()
     if not user or not verify_password(payload.password, user.password_hash) or not user.is_active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
-    token = create_access_token(str(user.id), user.role)
+    token = create_access_token(str(user.id), user.role, admin_configuration(db)["access_token_minutes"])
     return {"access_token": token, "token_type": "bearer", "user": user}
+
+
+@router.get("/policy")
+def policy(db: Session = Depends(get_db)):
+    config = admin_configuration(db)
+    return {
+        "registration_enabled": config["registration_enabled"],
+        "password_min_length": config["password_min_length"],
+    }
 
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer), db: Session = Depends(get_db)):
@@ -61,6 +83,32 @@ def me(user: User = Depends(get_current_user)):
     return user
 
 
+@router.get("/preferences", response_model=UserPreferencesOut)
+def get_preferences(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    preferences = db.query(UserPreference).filter(UserPreference.user_id == user.id).first()
+    if not preferences:
+        return {"user_id": user.id}
+    return preferences
+
+
+@router.put("/preferences", response_model=UserPreferencesOut)
+def update_preferences(
+    payload: UserPreferencesUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    preferences = db.query(UserPreference).filter(UserPreference.user_id == user.id).first()
+    if not preferences:
+        preferences = UserPreference(user_id=user.id)
+        db.add(preferences)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(preferences, key, value)
+    db.add(AuditLog(user_id=user.id, action="preferences.updated", details="Updated personal preferences"))
+    db.commit()
+    db.refresh(preferences)
+    return preferences
+
+
 @router.put("/profile", response_model=UserOut)
 def update_profile(payload: ProfileUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     user.name = payload.name
@@ -73,6 +121,9 @@ def update_profile(payload: ProfileUpdate, db: Session = Depends(get_db), user: 
 def update_password(payload: PasswordUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
+    minimum_length = admin_configuration(db)["password_min_length"]
+    if len(payload.new_password) < minimum_length:
+        raise HTTPException(422, f"Password must contain at least {minimum_length} characters")
     user.password_hash = hash_password(payload.new_password)
     db.add(AuditLog(user_id=user.id, action="password.changed", details="User changed their own password"))
     db.commit()
@@ -109,6 +160,9 @@ def get_user(user_id: int, db: Session = Depends(get_db), admin: User = Depends(
 
 @router.post("/users", response_model=UserOut, status_code=201)
 def create_account(payload: AdminAccountCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    minimum_length = admin_configuration(db)["password_min_length"]
+    if len(payload.password) < minimum_length:
+        raise HTTPException(422, f"Password must contain at least {minimum_length} characters")
     email = payload.email.lower()
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(409, "Email already registered")

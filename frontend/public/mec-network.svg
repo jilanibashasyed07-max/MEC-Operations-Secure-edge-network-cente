@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1600" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#18142B"/>
+      <stop offset=".52" stop-color="#32234D"/>
+      <stop offset="1" stop-color="#151A35"/>
+    </linearGradient>
+    <linearGradient id="rack" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#4B3A68"/>
+      <stop offset="1" stop-color="#22223F"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#B298E7" stop-opacity=".04"/>
+      <stop offset=".5" stop-color="#B8E3E9" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#F5B8D5" stop-opacity=".12"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#B298E7" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#B298E7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <filter id="shine" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0V56" stroke="#C9B9E9" stroke-opacity=".07"/>
+    </pattern>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#grid)" d="M0 0h1600v1000H0z"/>
+  <ellipse cx="1120" cy="480" rx="480" ry="400" fill="url(#glow)" filter="url(#blur)"/>
+  <ellipse cx="570" cy="840" rx="380" ry="160" fill="#3995A5" fill-opacity=".08" filter="url(#blur)"/>
+  <g stroke="url(#beam)" stroke-width="2">
+    <path d="m140 248 220 145 172-92 202 142 201-85 212 115 205-150"/>
+    <path d="m120 665 235-137 177 76 212-194 220 120 175-140 229 84"/>
+    <path d="m362 393-7 135m177-227 12 303m202-161-2 102m203-187 17 161m195-46 6 72"/>
+    <path d="m141 248 214 280m579-80 17-303m-412 11 423 292"/>
+  </g>
+  <g fill="#B8E3E9" filter="url(#shine)">
+    <circle cx="140" cy="248" r="5"/><circle cx="360" cy="393" r="7"/>
+    <circle cx="355" cy="528" r="5"/><circle cx="532" cy="301" r="8"/>
+    <circle cx="544" cy="604" r="5"/><circle cx="734" cy="443" r="7"/>
+    <circle cx="736" cy="545" r="5"/><circle cx="935" cy="358" r="8"/>
+    <circle cx="952" cy="519" r="5"/><circle cx="1147" cy="473" r="7"/>
+    <circle cx="1153" cy="545" r="5"/><circle cx="1352" cy="323" r="8"/>
+    <circle cx="1360" cy="407" r="5"/><circle cx="120" cy="665" r="4"/>
+  </g>
+  <g fill="#F5B8D5" filter="url(#shine)">
+    <circle cx="560" cy="480" r="4"/><circle cx="950" cy="273" r="4"/>
+    <circle cx="1170" cy="250" r="4"/><circle cx="769" cy="250" r="4"/>
+  </g>
+  <g opacity=".95">
+    <path d="M1020 610h490v280h-490z" fill="#11172F" fill-opacity=".55" stroke="#B8E3E9" stroke-opacity=".25"/>
+    <path d="M1042 632h210v236h-210z" rx="12" fill="url(#rack)" stroke="#B8E3E9" stroke-opacity=".32"/>
+    <path d="M1272 632h216v236h-216z" rx="12" fill="url(#rack)" stroke="#B8E3E9" stroke-opacity=".32"/>
+    <g fill="#1C203A" stroke="#B298E7" stroke-opacity=".4">
+      <rect x="1060" y="650" width="174" height="48" rx="7"/><rect x="1060" y="713" width="174" height="48" rx="7"/><rect x="1060" y="776" width="174" height="48" rx="7"/>
+      <rect x="1290" y="650" width="180" height="48" rx="7"/><rect x="1290" y="713" width="180" height="48" rx="7"/><rect x="1290" y="776" width="180" height="48" rx="7"/>
+    </g>
+    <g fill="#B8E3E9" filter="url(#shine)">
+      <circle cx="1080" cy="674" r="4"/><circle cx="1080" cy="737" r="4"/><circle cx="1080" cy="800" r="4"/>
+      <circle cx="1310" cy="674" r="4"/><circle cx="1310" cy="737" r="4"/><circle cx="1310" cy="800" r="4"/>
+    </g>
+    <g stroke="#B8E3E9" stroke-opacity=".35" stroke-width="3" stroke-linecap="round">
+      <path d="M1095 674h110m-110 63h110m-110 63h110m120-126h117m-117 63h117m-117 63h117"/>
+    </g>
+  </g>
+  <g fill="#B298E7" fill-opacity=".17">
+    <circle cx="900" cy="710" r="148"/><circle cx="1450" cy="165" r="150"/>
+  </g>
+  <g stroke="#E8DFFB" stroke-opacity=".14">
+    <circle cx="900" cy="710" r="180"/><circle cx="900" cy="710" r="220"/>
+    <circle cx="1450" cy="165" r="98"/><circle cx="1450" cy="165" r="140"/>
+  </g>
+</svg>

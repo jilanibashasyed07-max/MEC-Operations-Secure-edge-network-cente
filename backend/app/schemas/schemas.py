@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, EmailStr, Field
+from typing import Literal, Optional
+from pydantic import BaseModel, EmailStr, Field, IPvAnyAddress
 
 
 class Token(BaseModel):
@@ -120,7 +120,7 @@ class AllocationOut(BaseModel):
 
 
 class BlockIP(BaseModel):
-    ip_address: str
+    ip_address: IPvAnyAddress
     reason: str = "Suspicious activity"
 
 
@@ -158,6 +158,30 @@ class AccountUpdate(BaseModel):
 class SettingUpdate(BaseModel):
     key: str = Field(min_length=1, max_length=100)
     value: str = Field(max_length=2000)
+
+
+class AdminConfiguration(BaseModel):
+    registration_enabled: bool = True
+    access_token_minutes: int = Field(default=480, ge=5, le=1440)
+    latency_warning_ms: float = Field(default=50, gt=0, le=10000)
+    packet_loss_warning_percent: float = Field(default=2, ge=0, le=100)
+    password_min_length: int = Field(default=8, ge=8, le=64)
+
+
+class UserPreferencesUpdate(BaseModel):
+    notifications_enabled: Optional[bool] = None
+    security_alerts: Optional[bool] = None
+    appearance: Optional[Literal["pastel", "high-contrast"]] = None
+    compact_layout: Optional[bool] = None
+
+
+class UserPreferencesOut(BaseModel):
+    user_id: int
+    notifications_enabled: bool = True
+    security_alerts: bool = True
+    appearance: Literal["pastel", "high-contrast"] = "pastel"
+    compact_layout: bool = False
+    model_config = {"from_attributes": True}
 
 
 class TaskPriorityUpdate(BaseModel):
