@@ -14,6 +14,6 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: CORS_ORIGINS
-        value: https://your-project.vercel.app
+        value: https://mec-operations-secure-edge-network.vercel.app,http://localhost:5173
       - key: GEMINI_API_KEY
         sync: false

@@ -6,5 +6,6 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     if (typeof detail === "string" && detail.trim()) return detail;
     if (typeof error.response?.data?.message === "string") return error.response.data.message;
   }
+  if (error instanceof Error && error.message.trim()) return error.message;
   return fallback;
 }

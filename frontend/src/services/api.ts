@@ -58,6 +58,11 @@ api.get = ((url: string, config?: AxiosRequestConfig) => {
 }) as typeof api.get;
 
 api.interceptors.request.use((config) => {
+  if (import.meta.env.PROD && !configuredApiUrl) {
+    return Promise.reject(new Error(
+      "VITE_API_BASE_URL is missing. Set it in Vercel to your Render API origin, then redeploy.",
+    ));
+  }
   const token = localStorage.getItem("mec_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
