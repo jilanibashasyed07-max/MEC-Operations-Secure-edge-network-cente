@@ -4,7 +4,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.database.database import engine, Base
+from app.database.database import engine, Base, SessionLocal
 from app.models import models
 from app.core.config import settings
 from app.api.auth import router as auth_router
@@ -19,6 +19,7 @@ from app.api.admin import router as admin_router
 from app.api.failover import router as failover_router
 from app.api.advanced import router as advanced_router
 from app.services.simulation import simulation_loop
+from app.services.admin_provisioning import provision_admin_from_environment
 
 clients: set[WebSocket] = set()
 
@@ -71,6 +72,11 @@ async def lifespan(app: FastAPI):
                             connection.exec_driver_sql(
                                 f"ALTER TABLE {table} ADD COLUMN {name} {definition}"
                             )
+    db = SessionLocal()
+    try:
+        provision_admin_from_environment(db)
+    finally:
+        db.close()
     task = asyncio.create_task(simulation_loop(broadcast))
     yield
     task.cancel()

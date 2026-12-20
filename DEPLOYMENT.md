@@ -17,7 +17,7 @@ This deployment uses the existing React/Vite frontend and FastAPI backend. The b
 
 4. Deploy the service and wait until `https://<render-service>.onrender.com/api/health` returns JSON with `"status":"healthy"`. This health check also verifies that the application can query its configured database.
 5. On the Render service, open **Shell** and run `python seed.py` once only if this is a new, empty database and you need initial Admin account/demo records. Set strong unique `SEED_ADMIN_PASSWORD` and `SEED_USER_PASSWORD` values in Render first. The script creates demo accounts, nodes, a simulated metric, and sample security events. Do not seed an existing database or use the repository's local demo passwords.
-6. To add a separate administrator to an existing deployment, deploy the code, open the Render service **Shell**, and run `ADMIN_EMAIL=admin@example.com python create_admin.py` from the backend service root, replacing the email as needed. The script prompts for the new password twice without echoing it, checks the configured minimum password length, and refuses to modify an existing account. Do not set or paste the password into a command or commit it. The script creates only the admin account; it does not change registration settings or other users.
+6. To provision a separate administrator during deployment, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the Render service's **Environment** settings, then deploy. On startup, the backend creates the admin only when that email does not already exist. Redeployments never change an existing account's role or password. If both variables are absent, startup proceeds normally; if only one is set, startup fails with a configuration error. Keep both variables set or remove both together after creation.
 
 The application creates missing tables from its SQLAlchemy models when it starts. Existing rows are not dropped by `create_all`, but the repository currently has no complete initial Alembic migration for the base application tables. Do **not** make `alembic upgrade head` part of the Render start command: the existing advanced-feature revision assumes the base tables already exist. Establish and test a baseline migration before relying on Alembic for future production schema upgrades.
 
@@ -54,6 +54,8 @@ If the registration page reports that it cannot load its policy, check the brows
 | `GEMINI_API_KEY` | Render backend | Optional | Gemini provider key; do not use a `VITE_` name or put it in frontend variables. |
 | `SEED_ADMIN_PASSWORD` | Render backend, initialization only | For initial seed | Strong one-time seed password; do not commit it. |
 | `SEED_USER_PASSWORD` | Render backend, initialization only | For initial seed | Strong one-time demo-user password; do not commit it. |
+| `ADMIN_EMAIL` | Render backend | Optional | Email for a one-time startup-created admin account. The account is created only if it does not already exist. |
+| `ADMIN_PASSWORD` | Render backend | Optional | Secret password for the startup-created admin. Set alongside `ADMIN_EMAIL`; never expose it to Vercel. |
 | `PORT` | Render backend | Supplied by Render | Uvicorn's start command binds to Render's assigned port. |
 
 `backend/.env.example` and `frontend/.env.example` contain placeholders for local setup only. Never copy real production credentials into these example files.
